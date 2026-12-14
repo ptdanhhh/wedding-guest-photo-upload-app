@@ -64,10 +64,10 @@ main.with-tabs { padding-bottom:110px; }
 .pcard-body { padding:10px 10px 10px 12px; display:flex; flex-direction:column; gap:6px; flex:1; justify-content:flex-end; }
 .pcard-challenge { margin:0; color:#8a3ffc; font-weight:600; font-size:.85rem; line-height:1.3;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.pcard-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.pcard-who { display:flex; align-items:center; gap:4px; min-width:0; color:var(--muted); font-size:.85rem; }
+.pcard-foot { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.pcard-who { display:flex; align-items:flex-start; gap:4px; min-width:0; max-width:100%; color:var(--muted); font-size:.85rem; }
 .pcard-who svg { width:16px; height:16px; flex:none; }
-.pcard-who span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pcard-who span { overflow-wrap:anywhere; line-height:1.25; }
 .pcard-reacts { display:flex; flex:none; gap:5px; }
 .pcard-react { display:flex; align-items:center; gap:3px; border:none; background:#666; color:#fff; font:inherit; font-size:.78rem;
   border-radius:999px; padding:3px 6px; cursor:pointer; line-height:1; }
