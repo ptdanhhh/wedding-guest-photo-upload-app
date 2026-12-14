@@ -1,5 +1,5 @@
 {
-  "name": "r2-uploader",
+  "name": "wedding-photo-upload-app",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",

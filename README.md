@@ -27,10 +27,10 @@ Edit `wrangler.toml`:
 pnpm run deploy        # vite build && wrangler deploy
 ```
 
-You'll get a URL like `https://r2-uploader.<your-subdomain>.workers.dev`.
+You'll get a URL like `https://wedding-photo-upload-app.<your-subdomain>.workers.dev`.
 
 ### Custom domain (optional)
-Cloudflare dashboard → Workers & Pages → r2-uploader → Settings → Domains & Routes → Add → Custom domain (e.g. `upload.yourdomain.com`).
+Cloudflare dashboard → Workers & Pages → wedding-photo-upload-app → Settings → Domains & Routes → Add → Custom domain (e.g. `upload.yourdomain.com`).
 
 ## Stop strangers from uploading (recommended)
 
