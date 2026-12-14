@@ -4,20 +4,12 @@ import Reactions from "./Reactions.jsx";
 import { ChevronLeft, ChevronRight, CloseIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
-function timeAgo(ms, t, lang) {
-  const s = Math.round((Date.now() - ms) / 1000);
-  if (s < 60) return t("justNow");
-  if (s < 3600) return t("minAgo", { n: Math.floor(s / 60) });
-  if (s < 86400) return t("hoursAgo", { n: Math.floor(s / 3600) });
-  return new Date(ms).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US");
-}
-
 // Full-screen viewer: swipe / arrow keys to move, react, delete (own, or any as admin).
 export default function Viewer({ photos, index, emojis, onIndex, onClose, onReact, onDelete }) {
   const photo = photos[index];
   const touch = useRef(null);
   const [deleting, setDeleting] = useState(false);
-  const { t, lang } = useT();
+  const { t } = useT();
 
   const prev = () => index > 0 && onIndex(index - 1);
   const next = () => index < photos.length - 1 && onIndex(index + 1);
@@ -66,42 +58,45 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
         if (dx < -50) next();
       }}
     >
-      <div className="viewer-top">
-        <span>
-          <b>{photo.name}</b> · {timeAgo(photo.createdAt, t, lang)}
-        </span>
-        <button className="icon-btn" onClick={onClose} aria-label={t("close")}>
-          <CloseIcon />
-        </button>
-      </div>
-
+      {/* Photo in a rounded frame; close and arrows sit on top of it */}
       <div className="viewer-media">
-        {photo.kind === "video" ? (
-          <video key={photo.id} src={mediaUrl(photo.id)} controls playsInline autoPlay />
-        ) : (
-          <img key={photo.id} src={mediaUrl(photo.id)} alt={t("photoBy", { name: photo.name })} />
-        )}
-        {index > 0 && (
-          <button className="nav prev" onClick={prev} aria-label={t("previous")}>
-            <ChevronLeft />
+        <div className="viewer-frame">
+          {photo.kind === "video" ? (
+            <video key={photo.id} src={mediaUrl(photo.id)} controls playsInline autoPlay />
+          ) : (
+            <img key={photo.id} src={mediaUrl(photo.id)} alt={t("photoBy", { name: photo.name })} />
+          )}
+          {index > 0 && (
+            <button className="nav prev" onClick={prev} aria-label={t("previous")}>
+              <ChevronLeft />
+            </button>
+          )}
+          {index < photos.length - 1 && (
+            <button className="nav next" onClick={next} aria-label={t("next")}>
+              <ChevronRight />
+            </button>
+          )}
+          <button className="viewer-close" onClick={onClose} aria-label={t("close")}>
+            <CloseIcon />
           </button>
-        )}
-        {index < photos.length - 1 && (
-          <button className="nav next" onClick={next} aria-label={t("next")}>
-            <ChevronRight />
-          </button>
-        )}
+        </div>
       </div>
 
       <div className="viewer-bottom">
+        <p className="viewer-caption">
+          <span>
+            {index + 1} / {photos.length}
+          </span>
+          <span>{t("byName", { name: photo.name })}</span>
+        </p>
         <Reactions emojis={emojis} reactions={photo.reactions} onReact={(e) => onReact(photo.id, e)} />
-        <div className="viewer-actions">
-          {photo.canDelete && (
+        {photo.canDelete && (
+          <div className="viewer-actions">
             <button className="link danger" onClick={del} disabled={deleting}>
               {deleting ? t("deleting") : t("delete")}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
