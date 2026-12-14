@@ -19,6 +19,7 @@
 //   GET    /api/photos?mine=1&cursor= -> gallery page
 //   POST   /api/photos/:id/react      -> toggle a reaction { emoji }
 //   DELETE /api/photos/:id            -> delete own photo
+//   GET    /api/challenges/done       -> { done: [challenge ids this guest has uploaded for] }
 //   GET    /api/leaderboard           -> ranked guests
 //   GET    /api/media/:id[?thumb=1]   -> the file itself (supports video seeking)
 //
@@ -206,6 +207,17 @@ async function api(request, env, url) {
       .bind(guest.name, guest.id)
       .run();
     return json(guest);
+  }
+
+  // ---- challenges this guest has completed ----
+  if (p === "/api/challenges/done" && m === "GET") {
+    const guest = await requireGuest(request, env);
+    const { results } = await env.DB.prepare(
+      "SELECT DISTINCT challenge FROM photos WHERE guest_id = ? AND challenge IS NOT NULL",
+    )
+      .bind(guest.id)
+      .all();
+    return json({ done: results.map((r) => r.challenge).filter((id) => CHALLENGE_IDS.has(id)) });
   }
 
   // ---- single upload (smaller files) ----

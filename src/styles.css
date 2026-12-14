@@ -56,8 +56,9 @@ main.with-tabs { padding-bottom:110px; }
 /* photo cards: 2 per row */
 .cards { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
 .pcard { background:var(--card); border-radius:16px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.08); display:flex; flex-direction:column; }
-.pcard-media { position:relative; display:block; width:100%; aspect-ratio:1; border:none; padding:0; background:#e9e4dc; cursor:pointer; }
-.pcard-media img, .tile-blank { width:100%; height:100%; object-fit:cover; display:block; }
+/* Every photo is cropped to the same square: the image is pinned inside, so tall/wide photos can't stretch the card */
+.pcard-media { position:relative; display:block; flex:none; width:100%; aspect-ratio:1; min-height:0; overflow:hidden; border:none; padding:0; background:#e9e4dc; cursor:pointer; }
+.pcard-media img, .pcard-media .tile-blank { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
 .pcard-points { position:absolute; left:8px; bottom:8px; background:#f6c344; color:#5a3d00; font-weight:700; font-size:.8rem;
   border-radius:999px; padding:3px 9px; box-shadow:0 1px 4px rgba(0,0,0,.2); }
 .pcard-body { padding:10px 10px 10px 12px; display:flex; flex-direction:column; gap:6px; flex:1; justify-content:flex-end; }
@@ -67,8 +68,8 @@ main.with-tabs { padding-bottom:110px; }
 .pcard-who { display:flex; align-items:center; gap:4px; min-width:0; color:var(--muted); font-size:.85rem; }
 .pcard-who svg { width:16px; height:16px; flex:none; }
 .pcard-who span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pcard-reacts { display:flex; flex:none; background:#666; border-radius:999px; padding:2px; }
-.pcard-react { display:flex; align-items:center; gap:3px; border:none; background:none; color:#fff; font:inherit; font-size:.78rem;
+.pcard-reacts { display:flex; flex:none; gap:5px; }
+.pcard-react { display:flex; align-items:center; gap:3px; border:none; background:#666; color:#fff; font:inherit; font-size:.78rem;
   border-radius:999px; padding:3px 6px; cursor:pointer; line-height:1; }
 span.pcard-react { cursor:default; }
 .pcard-react b { font-weight:600; }
@@ -77,10 +78,20 @@ span.pcard-react { cursor:default; }
 /* challenge picker on the upload page */
 .challenge-pick { margin-bottom:16px; }
 .challenge-pick .label { margin:0 0 8px; font-size:.9rem; color:var(--muted); }
-.chips { display:flex; gap:8px; overflow-x:auto; margin:0 -20px; padding:0 20px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
-.chips::-webkit-scrollbar { display:none; }
-.chip { flex:none; white-space:nowrap; border:1px solid #ddd; background:#fff; color:var(--ink); border-radius:999px; padding:7px 12px; font-size:.85rem; cursor:pointer; }
-.chip.on { background:#8a3ffc; border-color:#8a3ffc; color:#fff; }
+.ch-list { display:flex; flex-direction:column; gap:10px; }
+.ch-card { position:relative; display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px 12px 12px; text-align:left;
+  border:2px solid #f0c98a; border-radius:18px; background:#fff; color:var(--ink); font:inherit; cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.06); transition:background .15s, border-color .15s, color .15s; }
+.ch-emoji { flex:none; display:grid; place-items:center; width:54px; height:54px; border-radius:14px; font-size:1.8rem;
+  background:linear-gradient(135deg, #b78bff, #8a3ffc); }
+.ch-title { flex:1; min-width:0; font-weight:700; font-size:1.02rem; line-height:1.3; }
+.ch-points { position:absolute; top:-9px; right:12px; background:#f6c344; color:#5a3d00; font-weight:700; font-size:.75rem;
+  border-radius:999px; padding:3px 9px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+.ch-check { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:2px solid #ddd; color:transparent; }
+.ch-check svg { width:18px; height:18px; }
+.ch-card.on { background:#8a3ffc; border-color:#8a3ffc; color:#fff; }
+.ch-card.on .ch-emoji { background:#fff; }
+.ch-card.on .ch-check { background:#fff; border-color:#fff; color:#8a3ffc; }
 
 .tile-play { position:absolute; inset:0; display:grid; place-items:center; color:#fff; pointer-events:none; }
 .tile-play svg { width:30px; height:30px; filter:drop-shadow(0 1px 3px rgba(0,0,0,.6)); }

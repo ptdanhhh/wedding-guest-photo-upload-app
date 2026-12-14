@@ -24,18 +24,18 @@ export default function UploadPage({ guest, points, challenges = [], queue, onRe
         {challenges.length > 0 && (
           <div className="challenge-pick">
             <p className="label">{t("challengeQ")}</p>
-            <div className="chips">
-              <button className={"chip" + (!challenge ? " on" : "")} onClick={() => setChallenge(null)}>
-                {t("noChallenge")}
-              </button>
+            {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
+            <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
+              <ChallengeCard emoji="📷" title={t("noChallenge")} on={!challenge} onPick={() => setChallenge(null)} />
               {challenges.map((c) => (
-                <button
+                <ChallengeCard
                   key={c.id}
-                  className={"chip" + (challenge === c.id ? " on" : "")}
-                  onClick={() => setChallenge(c.id)}
-                >
-                  {c.emoji} {c[lang] || c.en}
-                </button>
+                  emoji={c.emoji}
+                  title={c[lang] || c.en}
+                  reward={points?.photo}
+                  on={challenge === c.id}
+                  onPick={() => setChallenge(c.id)}
+                />
               ))}
             </div>
           </div>
@@ -77,5 +77,21 @@ export default function UploadPage({ guest, points, challenges = [], queue, onRe
         ))}
       </ul>
     </>
+  );
+}
+
+/** One row in the challenge list: emoji tile, title, points badge, check when chosen. */
+function ChallengeCard({ emoji, title, reward, on, onPick }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} className={"ch-card" + (on ? " on" : "")} onClick={onPick}>
+      <span className="ch-emoji" aria-hidden="true">{emoji}</span>
+      <span className="ch-title">{title}</span>
+      {reward ? <span className="ch-points">⭐ +{reward}</span> : null}
+      <span className="ch-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5 L10 17 L19 7" />
+        </svg>
+      </span>
+    </button>
   );
 }
