@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api.js";
+import { useT } from "../lib/i18n.js";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 export default function Leaderboard({ reload }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const { t } = useT();
 
   const load = useCallback(() => {
     api("/api/leaderboard")
@@ -23,16 +25,16 @@ export default function Leaderboard({ reload }) {
     return () => clearInterval(t);
   }, [load, reload]);
 
-  if (error) return <p className="banner">{error}</p>;
-  if (!data) return <p className="empty">Loading…</p>;
+  if (error) return <p className="banner">{t.err(error)}</p>;
+  if (!data) return <p className="empty">{t("loading")}</p>;
 
   const { rows, points } = data;
   return (
     <>
       <p className="points-note center">
-        Photo +{points.photo} · Each reaction you get +{points.reaction}
+        {t("boardNote", points)}
       </p>
-      {rows.length === 0 && <p className="empty">No points yet. Be the first to upload!</p>}
+      {rows.length === 0 && <p className="empty">{t("boardEmpty")}</p>}
       <ol className="board">
         {rows.map((r, i) => (
           <li key={i} className={r.me ? "me" : ""}>
@@ -40,10 +42,10 @@ export default function Leaderboard({ reload }) {
             <span className="who">
               <b>
                 {r.name}
-                {r.me && " (you)"}
+                {r.me && t("you")}
               </b>
               <small>
-                {r.photos + r.videos} photos · {r.reactions} reactions
+                {t("boardStats", { photos: r.photos + r.videos, reactions: r.reactions })}
               </small>
             </span>
             <span className="pts">{r.points}</span>

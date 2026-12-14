@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getAdminKey, setAdminKey } from "../lib/api.js";
 import Gallery from "./Gallery.jsx";
+import { useT } from "../lib/i18n.js";
 
 const EMOJIS = ["❤️", "😂", "😍", "🎉"];
 
@@ -8,6 +9,7 @@ const EMOJIS = ["❤️", "😂", "😍", "🎉"];
 export default function Admin() {
   const [ok, setOk] = useState(null); // null = checking
   const [error, setError] = useState(null);
+  const { t } = useT();
 
   const check = useCallback(async () => {
     if (!getAdminKey()) return setOk(false);
@@ -23,34 +25,38 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    document.title = "Admin";
     check();
   }, [check]);
 
-  if (ok === null) return <main><p className="empty">Checking…</p></main>;
+  useEffect(() => {
+    document.title = t("admin");
+  });
+
+  if (ok === null) return <main><p className="empty">{t("checking")}</p></main>;
   if (!ok) return <Login error={error} onKey={(k) => (setAdminKey(k), check())} />;
 
   return (
     <main className="admin">
       <div className="admin-head">
-        <h1>Admin</h1>
+        <h1>{t("admin")}</h1>
         <button className="link" onClick={() => (setAdminKey(null), setOk(false), setError(null))}>
-          Log out
+          {t("logOut")}
         </button>
       </div>
       <Guests />
-      <h2>All photos</h2>
-      <p className="points-note center">Open a photo and tap Delete to remove it.</p>
-      <Gallery emojis={EMOJIS} reload={0} emptyText="No photos yet." />
+      <h2>{t("allPhotos")}</h2>
+      <p className="points-note center">{t("adminDeleteHint")}</p>
+      <Gallery emojis={EMOJIS} reload={0} emptyText={t("noPhotos")} />
     </main>
   );
 }
 
 function Login({ error, onKey }) {
   const [key, setKey] = useState("");
+  const { t } = useT();
   return (
     <main className="welcome">
-      <h1>Admin</h1>
+      <h1>{t("admin")}</h1>
       <form
         className="card"
         onSubmit={(e) => {
@@ -58,10 +64,10 @@ function Login({ error, onKey }) {
           if (key.trim()) onKey(key.trim());
         }}
       >
-        {error && <p className="banner">{error}</p>}
-        <label className="name" htmlFor="admin-key">Admin key</label>
+        {error && <p className="banner">{t.err(error)}</p>}
+        <label className="name" htmlFor="admin-key">{t("adminKey")}</label>
         <input id="admin-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoFocus />
-        <button className="btn primary wide" type="submit">Log in</button>
+        <button className="btn primary wide" type="submit">{t("logIn")}</button>
       </form>
     </main>
   );
@@ -71,6 +77,7 @@ function Guests() {
   const [guests, setGuests] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null); // guest id being changed
+  const { t, lang } = useT();
 
   const load = useCallback(() => {
     api("/api/admin/guests")
@@ -84,14 +91,14 @@ function Guests() {
   useEffect(load, [load]);
 
   const rename = async (g) => {
-    const name = prompt(`New name for ${g.name}:`, g.name);
+    const name = prompt(t("newNameFor", { name: g.name }), g.name);
     if (!name || name.trim() === g.name) return;
     setBusy(g.id);
     try {
       await api(`/api/admin/guests/${g.id}`, { method: "PUT", body: { name } });
       load();
     } catch (e) {
-      alert(e.message);
+      alert(t.err(e.message));
     } finally {
       setBusy(null);
     }
@@ -99,13 +106,13 @@ function Guests() {
 
   const remove = async (g) => {
     const n = g.photos + g.videos;
-    if (!confirm(`Delete ${g.name}${n ? ` and their ${n} photo${n === 1 ? "" : "s"}` : ""}? This can't be undone.`)) return;
+    if (!confirm(n ? t("deleteGuestPhotosConfirm", { name: g.name, n }) : t("deleteGuestConfirm", { name: g.name }))) return;
     setBusy(g.id);
     try {
       await api(`/api/admin/guests/${g.id}`, { method: "DELETE" });
       setGuests((list) => list.filter((x) => x.id !== g.id));
     } catch (e) {
-      alert(e.message);
+      alert(t.err(e.message));
     } finally {
       setBusy(null);
     }
@@ -114,24 +121,28 @@ function Guests() {
   return (
     <>
       <div className="gallery-head">
-        <h2>Guests {guests && `(${guests.length})`}</h2>
-        <button className="link" onClick={load}>Refresh</button>
+        <h2>{t("guests")} {guests && `(${guests.length})`}</h2>
+        <button className="link" onClick={load}>{t("refresh")}</button>
       </div>
-      {error && <p className="banner">{error}</p>}
-      {guests?.length === 0 && <p className="empty">No guests yet.</p>}
+      {error && <p className="banner">{t.err(error)}</p>}
+      {guests?.length === 0 && <p className="empty">{t("noGuests")}</p>}
       <ol className="board">
         {guests?.map((g) => (
           <li key={g.id}>
             <span className="who">
               <b>{g.name}</b>
               <small>
-                {g.photos} photos · {g.videos} videos · joined {new Date(g.createdAt).toLocaleString()}
+                {t("guestStats", {
+                  photos: g.photos,
+                  videos: g.videos,
+                  date: new Date(g.createdAt).toLocaleString(lang === "vi" ? "vi-VN" : "en-US"),
+                })}
               </small>
             </span>
             <span className="admin-actions">
-              <button className="link" onClick={() => rename(g)} disabled={busy === g.id}>Rename</button>
+              <button className="link" onClick={() => rename(g)} disabled={busy === g.id}>{t("rename")}</button>
               <button className="link danger-dark" onClick={() => remove(g)} disabled={busy === g.id}>
-                {busy === g.id ? "…" : "Delete"}
+                {busy === g.id ? "…" : t("delete")}
               </button>
             </span>
           </li>

@@ -1,14 +1,16 @@
 import { useState } from "react";
+import { useT } from "../lib/i18n.js";
 
 // First screen: guest enters their name once; this device remembers it.
 export default function Welcome({ title, onDone }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const { t } = useT();
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return setError("Please enter your name");
+    if (!name.trim()) return setError(t("enterName"));
     setBusy(true);
     setError(null);
     try {
@@ -22,15 +24,15 @@ export default function Welcome({ title, onDone }) {
   return (
     <main className="welcome">
       <h1>{title}</h1>
-      <p className="sub">Share your photos, see everyone else's, and climb the leaderboard!</p>
+      <p className="sub">{t("welcomeSub")}</p>
       <form className="card" onSubmit={submit}>
         <label className="name" htmlFor="who">
-          What's your name?
+          {t("yourNameQ")}
         </label>
         <input
           id="who"
           type="text"
-          placeholder="e.g. Minh"
+          placeholder={t("yourName")}
           maxLength={40}
           autoFocus
           autoComplete="name"
@@ -40,9 +42,9 @@ export default function Welcome({ title, onDone }) {
             setError(null);
           }}
         />
-        {error && <p className="hint">{error}</p>}
+        {error && <p className="hint">{t.err(error)}</p>}
         <button className="btn primary wide" type="submit" disabled={busy}>
-          {busy ? "One moment…" : "Let's go"}
+          {busy ? t("oneMoment") : t("letsGo")}
         </button>
       </form>
     </main>

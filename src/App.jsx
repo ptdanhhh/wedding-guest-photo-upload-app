@@ -7,6 +7,8 @@ import UploadPage from "./components/UploadPage.jsx";
 import Gallery from "./components/Gallery.jsx";
 import Leaderboard from "./components/Leaderboard.jsx";
 import Admin from "./components/Admin.jsx";
+import LangSwitch from "./components/LangSwitch.jsx";
+import { useT } from "./lib/i18n.js";
 
 const DEFAULT_TITLE = "Share your photos";
 const DEFAULT_EMOJIS = ["❤️", "😂", "😍", "🎉"];
@@ -17,8 +19,12 @@ function tabFromHash() {
 }
 
 export default function App() {
-  if (location.pathname.replace(/\/+$/, "") === "/admin") return <Admin />;
-  return <GuestApp />;
+  return (
+    <>
+      <LangSwitch />
+      {location.pathname.replace(/\/+$/, "") === "/admin" ? <Admin /> : <GuestApp />}
+    </>
+  );
 }
 
 function GuestApp() {
@@ -29,6 +35,9 @@ function GuestApp() {
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const queue = useUploadQueue(bump);
+  const { t } = useT();
+  // The built-in default title is translated; a custom PAGE_TITLE is shown as-is.
+  const title = config.title === DEFAULT_TITLE ? t("title") : config.title;
   const uploading = queue.items.filter((it) => it.state !== "done" && it.state !== "error").length;
 
   const setTab = (t) => {
@@ -48,8 +57,8 @@ function GuestApp() {
   }, []);
 
   useEffect(() => {
-    document.title = config.title;
-  }, [config.title]);
+    document.title = title;
+  }, [title]);
 
   // Make sure the saved guest still exists on the server (keeps the name in sync too)
   useEffect(() => {
@@ -79,17 +88,17 @@ function GuestApp() {
   };
 
   const signOut = () => {
-    if (uploading && !confirm("Uploads are still running. Switch person anyway?")) return;
+    if (uploading && !confirm(t("switchPersonConfirm"))) return;
     saveGuest(null);
     setGuest(null);
   };
 
-  if (!guest) return <Welcome title={config.title} onDone={register} />;
+  if (!guest) return <Welcome title={title} onDone={register} />;
 
   return (
     <>
       <main className="with-tabs">
-        <h1>{config.title}</h1>
+        <h1>{title}</h1>
 
         {tab === "upload" && (
           <UploadPage guest={guest} points={config.points} queue={queue} onRename={signOut} />
@@ -98,7 +107,7 @@ function GuestApp() {
           <Gallery
             emojis={config.emojis}
             reload={version}
-            emptyText="No photos yet. Be the first to share one!"
+            emptyText={t("galleryEmpty")}
           />
         )}
         {tab === "leaderboard" && <Leaderboard reload={version} />}
@@ -107,7 +116,7 @@ function GuestApp() {
             mine
             emojis={config.emojis}
             reload={version}
-            emptyText="You haven't shared anything yet. Tap Upload to add your first photo!"
+            emptyText={t("mineEmpty")}
           />
         )}
       </main>

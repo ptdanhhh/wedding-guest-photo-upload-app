@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { mediaUrl } from "../lib/api.js";
 import Reactions from "./Reactions.jsx";
 import { ChevronLeft, ChevronRight, CloseIcon } from "./Icons.jsx";
+import { useT } from "../lib/i18n.js";
 
-function timeAgo(ms) {
+function timeAgo(ms, t, lang) {
   const s = Math.round((Date.now() - ms) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(ms).toLocaleDateString();
+  if (s < 60) return t("justNow");
+  if (s < 3600) return t("minAgo", { n: Math.floor(s / 60) });
+  if (s < 86400) return t("hoursAgo", { n: Math.floor(s / 3600) });
+  return new Date(ms).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US");
 }
 
 // Full-screen viewer: swipe / arrow keys to move, react, download, delete (own, or any as admin).
@@ -16,6 +17,7 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
   const photo = photos[index];
   const touch = useRef(null);
   const [deleting, setDeleting] = useState(false);
+  const { t, lang } = useT();
 
   const prev = () => index > 0 && onIndex(index - 1);
   const next = () => index < photos.length - 1 && onIndex(index + 1);
@@ -37,7 +39,7 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
   if (!photo) return null;
 
   const del = async () => {
-    if (!confirm("Delete this from the gallery? This can't be undone.")) return;
+    if (!confirm(t("deleteConfirm"))) return;
     setDeleting(true);
     const neighbour = index < photos.length - 1 ? index + 1 : index - 1;
     try {
@@ -46,7 +48,7 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
       if (neighbour < 0) onClose();
     } catch (e) {
       onIndex(index);
-      alert(e.message);
+      alert(t.err(e.message));
     } finally {
       setDeleting(false);
     }
@@ -66,9 +68,9 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
     >
       <div className="viewer-top">
         <span>
-          <b>{photo.name}</b> · {timeAgo(photo.createdAt)}
+          <b>{photo.name}</b> · {timeAgo(photo.createdAt, t, lang)}
         </span>
-        <button className="icon-btn" onClick={onClose} aria-label="Close">
+        <button className="icon-btn" onClick={onClose} aria-label={t("close")}>
           <CloseIcon />
         </button>
       </div>
@@ -77,15 +79,15 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
         {photo.kind === "video" ? (
           <video key={photo.id} src={mediaUrl(photo.id)} controls playsInline autoPlay />
         ) : (
-          <img key={photo.id} src={mediaUrl(photo.id)} alt={`Photo by ${photo.name}`} />
+          <img key={photo.id} src={mediaUrl(photo.id)} alt={t("photoBy", { name: photo.name })} />
         )}
         {index > 0 && (
-          <button className="nav prev" onClick={prev} aria-label="Previous">
+          <button className="nav prev" onClick={prev} aria-label={t("previous")}>
             <ChevronLeft />
           </button>
         )}
         {index < photos.length - 1 && (
-          <button className="nav next" onClick={next} aria-label="Next">
+          <button className="nav next" onClick={next} aria-label={t("next")}>
             <ChevronRight />
           </button>
         )}
@@ -95,11 +97,11 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
         <Reactions emojis={emojis} reactions={photo.reactions} onReact={(e) => onReact(photo.id, e)} />
         <div className="viewer-actions">
           <a className="link light" href={mediaUrl(photo.id, { download: true })}>
-            Download
+            {t("download")}
           </a>
           {photo.canDelete && (
             <button className="link danger" onClick={del} disabled={deleting}>
-              {deleting ? "Deleting…" : "Delete"}
+              {deleting ? t("deleting") : t("delete")}
             </button>
           )}
         </div>

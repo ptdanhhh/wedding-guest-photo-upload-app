@@ -4,6 +4,7 @@ import { mediaUrl } from "../lib/api.js";
 import Viewer from "./Viewer.jsx";
 import { totalReactions } from "./Reactions.jsx";
 import { PlayIcon } from "./Icons.jsx";
+import { useT } from "../lib/i18n.js";
 
 // Grid of photos/videos. mine=true -> "My photos" tab.
 export default function Gallery({ mine = false, emojis, reload, emptyText }) {
@@ -13,21 +14,21 @@ export default function Gallery({ mine = false, emojis, reload, emptyText }) {
   });
   // Track the open photo by id, so new uploads arriving in the list don't shift it
   const [openId, setOpenId] = useState(null);
+  const { t } = useT();
   const openIndex = photos.findIndex((p) => p.id === openId);
 
   return (
     <>
       <div className="gallery-head">
         <span>
-          {photos.length}
-          {hasMore ? "+" : ""} {mine ? "of your" : ""} photos
+          {t(mine ? "myPhotosCount" : "photosCount", { n: photos.length + (hasMore ? "+" : "") })}
         </span>
         <button className="link" onClick={refresh} disabled={loading}>
-          {loading ? "Loading…" : "Refresh"}
+          {loading ? t("loading") : t("refresh")}
         </button>
       </div>
 
-      {error && <p className="banner">{error}</p>}
+      {error && <p className="banner">{t.err(error)}</p>}
       {!loading && !error && photos.length === 0 && <p className="empty">{emptyText}</p>}
 
       <div className="grid">
@@ -53,7 +54,7 @@ export default function Gallery({ mine = false, emojis, reload, emptyText }) {
 
       {hasMore && (
         <button className="btn wide more" onClick={loadMore} disabled={loading}>
-          {loading ? "Loading…" : "Show more"}
+          {loading ? t("loading") : t("showMore")}
         </button>
       )}
 

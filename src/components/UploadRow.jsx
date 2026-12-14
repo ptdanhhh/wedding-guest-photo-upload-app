@@ -1,23 +1,25 @@
 import { fmtSize } from "../lib/upload.js";
+import { useT } from "../lib/i18n.js";
 
-function statusText(item) {
+function statusText(item, t) {
   switch (item.state) {
     case "waiting":
-      return "Waiting…";
+      return t("waiting");
     case "uploading":
-      return `Uploading… ${item.progress}%`;
+      return t("uploading", { p: item.progress });
     case "finishing":
-      return "Finishing…";
+      return t("finishing");
     case "done":
-      return "Uploaded ✓";
+      return t("uploaded");
     case "error":
-      return `Failed: ${item.error}`;
+      return t("failed", { error: t.err(item.error) });
     default:
       return "";
   }
 }
 
 export default function UploadRow({ item, onRetry }) {
+  const { t } = useT();
   const statusCls = "status" + (item.state === "done" ? " ok" : item.state === "error" ? " err" : "");
   return (
     <li>
@@ -34,10 +36,10 @@ export default function UploadRow({ item, onRetry }) {
           <i style={{ width: item.progress + "%" }} />
         </div>
         <div className={statusCls}>
-          {statusText(item)}
+          {statusText(item, t)}
           {item.state === "error" && (
             <button className="retry" onClick={() => onRetry(item.id)}>
-              Retry
+              {t("retry")}
             </button>
           )}
         </div>
