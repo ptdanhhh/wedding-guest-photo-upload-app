@@ -7,7 +7,8 @@ import { PlayIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
 // Grid of photos/videos. mine=true -> "My photos" tab.
-export default function Gallery({ mine = false, emojis, reload, emptyText }) {
+// reactable=false (admin page): tiles show the reaction total instead of buttons.
+export default function Gallery({ mine = false, emojis, reload, emptyText, reactable = true }) {
   const { photos, loading, error, hasMore, refresh, loadMore, react, remove } = usePhotos({
     mine,
     reload,
@@ -35,19 +36,35 @@ export default function Gallery({ mine = false, emojis, reload, emptyText }) {
         {photos.map((p) => {
           const n = totalReactions(p.reactions);
           return (
-            <button key={p.id} className="tile" onClick={() => setOpenId(p.id)}>
-              {p.hasThumb || p.kind === "photo" ? (
-                <img src={mediaUrl(p.id, { thumb: p.hasThumb })} alt="" loading="lazy" />
+            <div key={p.id} className="tile">
+              <button className="tile-open" onClick={() => setOpenId(p.id)} aria-label={t("photoBy", { name: p.name })}>
+                {p.hasThumb || p.kind === "photo" ? (
+                  <img src={mediaUrl(p.id, { thumb: p.hasThumb })} alt="" loading="lazy" />
+                ) : (
+                  <div className="tile-blank" />
+                )}
+                {p.kind === "video" && (
+                  <span className="tile-play">
+                    <PlayIcon />
+                  </span>
+                )}
+              </button>
+              {reactable ? (
+                <div className="tile-reacts">
+                  {emojis.map((e) => {
+                    const r = p.reactions[e] || { count: 0, mine: false };
+                    return (
+                      <button key={e} className={"tile-react" + (r.mine ? " on" : "")} onClick={() => react(p.id, e)}>
+                        {e}
+                        {r.count > 0 && <b>{r.count}</b>}
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
-                <div className="tile-blank" />
+                n > 0 && <span className="tile-count">❤️ {n}</span>
               )}
-              {p.kind === "video" && (
-                <span className="tile-play">
-                  <PlayIcon />
-                </span>
-              )}
-              {n > 0 && <span className="tile-count">❤️ {n}</span>}
-            </button>
+            </div>
           );
         })}
       </div>

@@ -32,7 +32,7 @@
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
 const MAX_THUMB_BYTES = 600 * 1024;
 const ALLOWED = /^image\//; // photos only
-const EMOJIS = ["❤️", "😂", "😍", "🎉"];
+const EMOJIS = ["❤️", "😂"];
 const PAGE_SIZE = 30;
 
 // Leaderboard points
@@ -55,7 +55,8 @@ export default {
         await ensureSchema(env);
         return await api(request, env, url);
       } catch (err) {
-        if (err instanceof HttpError) return json({ error: err.message }, err.status);
+        if (err instanceof HttpError)
+          return json({ error: err.message }, err.status);
         console.error(err); // visible in `wrangler tail` / dashboard logs, not to visitors
         return json({ error: "Server error, please try again" }, 500);
       }
@@ -112,7 +113,9 @@ function ensureSchema(env) {
 async function currentGuest(request, env) {
   const id = request.headers.get("x-guest-id");
   if (!id) return null;
-  return env.DB.prepare("SELECT id, name FROM guests WHERE id = ?").bind(id).first();
+  return env.DB.prepare("SELECT id, name FROM guests WHERE id = ?")
+    .bind(id)
+    .first();
 }
 
 async function requireGuest(request, env) {
@@ -122,7 +125,10 @@ async function requireGuest(request, env) {
 }
 
 function cleanName(name) {
-  const n = String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+  const n = String(name || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 40);
   if (!n) throw new HttpError(400, "Please enter your name");
   return n;
 }
@@ -159,7 +165,9 @@ async function api(request, env, url) {
   if (p === "/api/guest" && m === "POST") {
     const { name } = await request.json();
     const guest = { id: crypto.randomUUID(), name: cleanName(name) };
-    await env.DB.prepare("INSERT INTO guests (id, name, created_at) VALUES (?, ?, ?)")
+    await env.DB.prepare(
+      "INSERT INTO guests (id, name, created_at) VALUES (?, ?, ?)",
+    )
       .bind(guest.id, guest.name, Date.now())
       .run();
     return json(guest);
@@ -173,7 +181,9 @@ async function api(request, env, url) {
     const guest = await requireGuest(request, env);
     const { name } = await request.json();
     guest.name = cleanName(name);
-    await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?").bind(guest.name, guest.id).run();
+    await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?")
+      .bind(guest.name, guest.id)
+      .run();
     return json(guest);
   }
 
@@ -199,10 +209,13 @@ async function api(request, env, url) {
     const check = validate(type, size);
     if (check) return json({ error: check }, 400);
 
-    const mpu = await env.BUCKET.createMultipartUpload(makeKey(name, guest.name), {
-      httpMetadata: { contentType: type },
-      customMetadata: { originalName: name, uploader: guest.name },
-    });
+    const mpu = await env.BUCKET.createMultipartUpload(
+      makeKey(name, guest.name),
+      {
+        httpMetadata: { contentType: type },
+        customMetadata: { originalName: name, uploader: guest.name },
+      },
+    );
     return json({ key: mpu.key, uploadId: mpu.uploadId });
   }
 
@@ -210,7 +223,11 @@ async function api(request, env, url) {
     const key = url.searchParams.get("key");
     const uploadId = url.searchParams.get("uploadId");
     const partNumber = parseInt(url.searchParams.get("partNumber"), 10);
-    if (!ownKey(key) || !uploadId || !(partNumber >= 1 && partNumber <= 10000)) {
+    if (
+      !ownKey(key) ||
+      !uploadId ||
+      !(partNumber >= 1 && partNumber <= 10000)
+    ) {
       return json({ error: "Bad request" }, 400);
     }
     const mpu = env.BUCKET.resumeMultipartUpload(key, uploadId);
@@ -221,8 +238,11 @@ async function api(request, env, url) {
   if (p === "/api/mpu/complete" && m === "POST") {
     const guest = await requireGuest(request, env);
     const { key, uploadId, parts } = await request.json();
-    if (!ownKey(key) || !uploadId || !Array.isArray(parts)) return json({ error: "Bad request" }, 400);
-    const obj = await env.BUCKET.resumeMultipartUpload(key, uploadId).complete(parts);
+    if (!ownKey(key) || !uploadId || !Array.isArray(parts))
+      return json({ error: "Bad request" }, 400);
+    const obj = await env.BUCKET.resumeMultipartUpload(key, uploadId).complete(
+      parts,
+    );
     const id = await recordPhoto(env, guest, obj);
     return json({ ok: true, id });
   }
@@ -239,7 +259,8 @@ async function api(request, env, url) {
     const guest = await currentGuest(request, env);
     const admin = isAdmin(request, env);
     const mine = url.searchParams.get("mine") === "1";
-    if (mine && !guest) throw new HttpError(401, "Please enter your name again");
+    if (mine && !guest)
+      throw new HttpError(401, "Please enter your name again");
 
     // cursor = "<created_at>_<id>" of the last item on the previous page
     const [cAt, cId] = (url.searchParams.get("cursor") || "").split("_");
@@ -251,11 +272,20 @@ async function api(request, env, url) {
        ORDER BY p.created_at DESC, p.id DESC
        LIMIT ?4`,
     )
-      .bind(mine ? guest.id : null, cAt ? Number(cAt) : null, cId || "", PAGE_SIZE + 1)
+      .bind(
+        mine ? guest.id : null,
+        cAt ? Number(cAt) : null,
+        cId || "",
+        PAGE_SIZE + 1,
+      )
       .all();
 
     const page = results.slice(0, PAGE_SIZE);
-    const reactions = await reactionsFor(env, page.map((r) => r.id), guest?.id);
+    const reactions = await reactionsFor(
+      env,
+      page.map((r) => r.id),
+      guest?.id,
+    );
     const last = page[page.length - 1];
 
     return json({
@@ -269,7 +299,8 @@ async function api(request, env, url) {
         canDelete: admin || (!!guest && r.guest_id === guest.id),
         reactions: reactions[r.id] || {},
       })),
-      cursor: results.length > PAGE_SIZE ? `${last.created_at}_${last.id}` : null,
+      cursor:
+        results.length > PAGE_SIZE ? `${last.created_at}_${last.id}` : null,
     });
   }
 
@@ -277,12 +308,20 @@ async function api(request, env, url) {
     const guest = await requireGuest(request, env);
     const photo = await ownPhoto(env, match[1], guest);
     const size = parseInt(request.headers.get("content-length") || "0", 10);
-    if (request.headers.get("content-type") !== "image/jpeg" || !size || size > MAX_THUMB_BYTES) {
+    if (
+      request.headers.get("content-type") !== "image/jpeg" ||
+      !size ||
+      size > MAX_THUMB_BYTES
+    ) {
       return json({ error: "Bad thumbnail" }, 400);
     }
     const thumbKey = `thumbs/${photo.id}.jpg`;
-    await env.BUCKET.put(thumbKey, request.body, { httpMetadata: { contentType: "image/jpeg" } });
-    await env.DB.prepare("UPDATE photos SET thumb_key = ? WHERE id = ?").bind(thumbKey, photo.id).run();
+    await env.BUCKET.put(thumbKey, request.body, {
+      httpMetadata: { contentType: "image/jpeg" },
+    });
+    await env.DB.prepare("UPDATE photos SET thumb_key = ? WHERE id = ?")
+      .bind(thumbKey, photo.id)
+      .run();
     return json({ ok: true });
   }
 
@@ -290,7 +329,9 @@ async function api(request, env, url) {
     const guest = await requireGuest(request, env);
     const { emoji } = await request.json();
     if (!EMOJIS.includes(emoji)) return json({ error: "Bad reaction" }, 400);
-    const exists = await env.DB.prepare("SELECT 1 FROM photos WHERE id = ?").bind(match[1]).first();
+    const exists = await env.DB.prepare("SELECT 1 FROM photos WHERE id = ?")
+      .bind(match[1])
+      .first();
     if (!exists) return json({ error: "Photo not found" }, 404);
 
     const del = await env.DB.prepare(
@@ -312,7 +353,11 @@ async function api(request, env, url) {
   if ((match = p.match(/^\/api\/photos\/([\w-]+)$/)) && m === "DELETE") {
     let photo;
     if (isAdmin(request, env)) {
-      photo = await env.DB.prepare("SELECT id, key, thumb_key FROM photos WHERE id = ?").bind(match[1]).first();
+      photo = await env.DB.prepare(
+        "SELECT id, key, thumb_key FROM photos WHERE id = ?",
+      )
+        .bind(match[1])
+        .first();
       if (!photo) throw new HttpError(404, "Photo not found");
     } else {
       photo = await ownPhoto(env, match[1], await requireGuest(request, env));
@@ -346,13 +391,17 @@ async function api(request, env, url) {
     }
 
     if ((match = p.match(/^\/api\/admin\/guests\/([\w-]+)$/))) {
-      const g = await env.DB.prepare("SELECT id, name FROM guests WHERE id = ?").bind(match[1]).first();
+      const g = await env.DB.prepare("SELECT id, name FROM guests WHERE id = ?")
+        .bind(match[1])
+        .first();
       if (!g) throw new HttpError(404, "Guest not found");
 
       if (m === "PUT") {
         const { name } = await request.json();
         g.name = cleanName(name);
-        await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?").bind(g.name, g.id).run();
+        await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?")
+          .bind(g.name, g.id)
+          .run();
         return json(g);
       }
 
@@ -391,7 +440,10 @@ async function api(request, env, url) {
         photos: r.photos,
         videos: r.videos,
         reactions: r.reactions,
-        points: r.photos * POINTS.photo + r.videos * POINTS.video + r.reactions * POINTS.reaction,
+        points:
+          r.photos * POINTS.photo +
+          r.videos * POINTS.video +
+          r.reactions * POINTS.reaction,
       }))
       .filter((r) => r.points > 0)
       .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
@@ -400,13 +452,23 @@ async function api(request, env, url) {
   }
 
   // ---- media ----
-  if ((match = p.match(/^\/api\/media\/([\w-]+)$/)) && (m === "GET" || m === "HEAD")) {
-    const photo = await env.DB.prepare("SELECT key, thumb_key FROM photos WHERE id = ?")
+  if (
+    (match = p.match(/^\/api\/media\/([\w-]+)$/)) &&
+    (m === "GET" || m === "HEAD")
+  ) {
+    const photo = await env.DB.prepare(
+      "SELECT key, thumb_key FROM photos WHERE id = ?",
+    )
       .bind(match[1])
       .first();
     if (!photo) return json({ error: "Not found" }, 404);
     const wantThumb = url.searchParams.get("thumb") === "1" && photo.thumb_key;
-    return serveObject(request, env, wantThumb ? photo.thumb_key : photo.key, url);
+    return serveObject(
+      request,
+      env,
+      wantThumb ? photo.thumb_key : photo.key,
+      url,
+    );
   }
 
   return json({ error: "Not found" }, 404);
@@ -428,25 +490,32 @@ function isAdmin(request, env) {
 // Removes files from R2 and rows from D1 (with their reactions)
 async function deletePhotos(env, photos) {
   const keys = photos.flatMap((ph) => [ph.key, ph.thumb_key]).filter(Boolean);
-  for (let i = 0; i < keys.length; i += 1000) await env.BUCKET.delete(keys.slice(i, i + 1000));
+  for (let i = 0; i < keys.length; i += 1000)
+    await env.BUCKET.delete(keys.slice(i, i + 1000));
   const stmts = photos.flatMap((ph) => [
     env.DB.prepare("DELETE FROM reactions WHERE photo_id = ?").bind(ph.id),
     env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(ph.id),
   ]);
-  for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+  for (let i = 0; i < stmts.length; i += 100)
+    await env.DB.batch(stmts.slice(i, i + 100));
 }
 
 // Multipart calls may only touch objects this app created
 function ownKey(key) {
-  return typeof key === "string" && key.startsWith("uploads/") && !key.includes("..");
+  return (
+    typeof key === "string" && key.startsWith("uploads/") && !key.includes("..")
+  );
 }
 
 async function ownPhoto(env, id, guest) {
-  const photo = await env.DB.prepare("SELECT id, guest_id, key, thumb_key FROM photos WHERE id = ?")
+  const photo = await env.DB.prepare(
+    "SELECT id, guest_id, key, thumb_key FROM photos WHERE id = ?",
+  )
     .bind(id)
     .first();
   if (!photo) throw new HttpError(404, "Photo not found");
-  if (photo.guest_id !== guest.id) throw new HttpError(403, "You can only change your own photos");
+  if (photo.guest_id !== guest.id)
+    throw new HttpError(403, "You can only change your own photos");
   return photo;
 }
 
@@ -468,7 +537,10 @@ async function reactionsFor(env, ids, guestId) {
 }
 
 async function serveObject(request, env, key, url) {
-  const obj = await env.BUCKET.get(key, { range: request.headers, onlyIf: request.headers });
+  const obj = await env.BUCKET.get(key, {
+    range: request.headers,
+    onlyIf: request.headers,
+  });
   if (!obj) return json({ error: "Not found" }, 404);
 
   const h = new Headers();
@@ -478,7 +550,10 @@ async function serveObject(request, env, key, url) {
   h.set("cache-control", "private, max-age=31536000, immutable");
   if (url.searchParams.get("download") === "1") {
     const name = obj.customMetadata?.originalName || key.split("/").pop();
-    h.set("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+    h.set(
+      "content-disposition",
+      `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+    );
   }
 
   if (!("body" in obj)) return new Response(null, { status: 304, headers: h });
@@ -491,12 +566,20 @@ async function serveObject(request, env, key, url) {
     }
     offset ??= 0;
     length ??= obj.size - offset;
-    h.set("content-range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+    h.set(
+      "content-range",
+      `bytes ${offset}-${offset + length - 1}/${obj.size}`,
+    );
     h.set("content-length", String(length));
-    return new Response(request.method === "HEAD" ? null : obj.body, { status: 206, headers: h });
+    return new Response(request.method === "HEAD" ? null : obj.body, {
+      status: 206,
+      headers: h,
+    });
   }
   h.set("content-length", String(obj.size));
-  return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
+  return new Response(request.method === "HEAD" ? null : obj.body, {
+    headers: h,
+  });
 }
 
 function fileMeta(request) {
@@ -527,7 +610,6 @@ function slug(text, max) {
 }
 
 // uploads/<Name>/<Name>_<YYYY-MM-DD_HHMMSS>_<id>_<original name>
-// e.g. uploads/Minh-Tran/Minh-Tran_2026-12-20_153012_a1b2_IMG_1234.jpg
 function makeKey(name, uploader) {
   const who = slug(uploader, 40) || "No-name";
   const d = new Date().toISOString(); // UTC, e.g. 2026-12-20T15:30:12.345Z
@@ -539,6 +621,9 @@ function makeKey(name, uploader) {
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
   });
 }

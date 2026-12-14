@@ -11,7 +11,7 @@ import LangSwitch from "./components/LangSwitch.jsx";
 import { useT, IS_ADMIN_PAGE } from "./lib/i18n.js";
 
 const DEFAULT_TITLE = "Share your photos";
-const DEFAULT_EMOJIS = ["❤️", "😂", "😍", "🎉"];
+const DEFAULT_EMOJIS = ["❤️", "😂"]; // shown until /api/config answers; keep in sync with worker EMOJIS
 
 function tabFromHash() {
   const t = location.hash.slice(1);

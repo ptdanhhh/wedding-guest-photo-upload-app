@@ -3,7 +3,6 @@ import { api, getAdminKey, setAdminKey } from "../lib/api.js";
 import Gallery from "./Gallery.jsx";
 import { useT } from "../lib/i18n.js";
 
-const EMOJIS = ["❤️", "😂", "😍", "🎉"];
 
 // /admin: log in with the ADMIN_KEY secret, then manage guests and delete any photo.
 export default function Admin() {
@@ -46,7 +45,7 @@ export default function Admin() {
       <Guests />
       <h2>{t("allPhotos")}</h2>
       <p className="points-note center">{t("adminDeleteHint")}</p>
-      <Gallery emojis={EMOJIS} reload={0} emptyText={t("noPhotos")} />
+      <Gallery emojis={[]} reactable={false} reload={0} emptyText={t("noPhotos")} />
     </main>
   );
 }
