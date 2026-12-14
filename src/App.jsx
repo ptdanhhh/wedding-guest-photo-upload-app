@@ -29,7 +29,7 @@ export default function App() {
 }
 
 function GuestApp() {
-  const [config, setConfig] = useState({ title: DEFAULT_TITLE, emojis: DEFAULT_EMOJIS, points: null });
+  const [config, setConfig] = useState({ title: DEFAULT_TITLE, emojis: DEFAULT_EMOJIS, points: null, challenges: [] });
   const [guest, setGuest] = useState(loadGuest);
   const [tab, setTabState] = useState(tabFromHash);
   const [version, setVersion] = useState(0); // bumped after uploads -> refetch lists
@@ -102,11 +102,19 @@ function GuestApp() {
         <h1>{title}</h1>
 
         {tab === "upload" && (
-          <UploadPage guest={guest} points={config.points} queue={queue} onRename={signOut} />
+          <UploadPage
+            guest={guest}
+            points={config.points}
+            challenges={config.challenges}
+            queue={queue}
+            onRename={signOut}
+          />
         )}
         {tab === "gallery" && (
           <Gallery
             emojis={config.emojis}
+            challenges={config.challenges}
+            points={config.points}
             reload={version}
             emptyText={t("galleryEmpty")}
           />
@@ -116,6 +124,8 @@ function GuestApp() {
           <Gallery
             mine
             emojis={config.emojis}
+            challenges={config.challenges}
+            points={config.points}
             reload={version}
             emptyText={t("mineEmpty")}
           />

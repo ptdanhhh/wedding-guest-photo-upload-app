@@ -14,7 +14,3 @@ export default function Reactions({ emojis, reactions, onReact }) {
     </div>
   );
 }
-
-export function totalReactions(reactions) {
-  return Object.values(reactions).reduce((n, r) => n + r.count, 0);
-}

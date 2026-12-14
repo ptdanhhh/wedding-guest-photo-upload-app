@@ -26,19 +26,16 @@ function xhrPut(url, body, hdrs, onProgress) {
   });
 }
 
-function single(file, onProgress) {
-  return xhrPut(
-    "/api/upload",
-    file,
-    authHeaders({ "content-type": file.type, "x-file-name": encodeURIComponent(file.name) }),
-    onProgress,
-  );
+function single(file, onProgress, challenge) {
+  const hdrs = { "content-type": file.type, "x-file-name": encodeURIComponent(file.name) };
+  if (challenge) hdrs["x-challenge"] = challenge;
+  return xhrPut("/api/upload", file, authHeaders(hdrs), onProgress);
 }
 
-async function multipart(file, onProgress, onStatus) {
+async function multipart(file, onProgress, onStatus, challenge) {
   const { key, uploadId } = await api("/api/mpu/create", {
     method: "POST",
-    body: { name: file.name, type: file.type, size: file.size },
+    body: { name: file.name, type: file.type, size: file.size, challenge },
   });
   const count = Math.ceil(file.size / PART_SIZE);
   const parts = new Array(count);
@@ -105,12 +102,15 @@ async function sendThumbnail(id, file) {
  * @param {File} file
  * @param {(loadedBytes:number)=>void} onProgress
  * @param {(status:string)=>void} onStatus
+ * @param {string|null} challenge  challenge id the guest picked, or null
  * @returns {Promise<string>} photo id
  */
-export async function uploadFile(file, onProgress, onStatus) {
+export async function uploadFile(file, onProgress, onStatus, challenge = null) {
   if (!file.type.startsWith("image/")) throw new Error("Only photos can be uploaded");
   const res =
-    file.size <= SINGLE_LIMIT ? await single(file, onProgress) : await multipart(file, onProgress, onStatus);
+    file.size <= SINGLE_LIMIT
+      ? await single(file, onProgress, challenge)
+      : await multipart(file, onProgress, onStatus, challenge);
   onStatus("finishing");
   await sendThumbnail(res.id, file);
   return res.id;

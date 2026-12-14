@@ -9,6 +9,14 @@ export default function Admin() {
   const [ok, setOk] = useState(null); // null = checking
   const [error, setError] = useState(null);
   const { t } = useT();
+  const [config, setConfig] = useState({ emojis: [], challenges: [], points: null });
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => c && setConfig(c))
+      .catch(() => {});
+  }, []);
 
   const check = useCallback(async () => {
     if (!getAdminKey()) return setOk(false);
@@ -45,7 +53,14 @@ export default function Admin() {
       <Guests />
       <h2>{t("allPhotos")}</h2>
       <p className="points-note center">{t("adminDeleteHint")}</p>
-      <Gallery emojis={[]} reactable={false} reload={0} emptyText={t("noPhotos")} />
+      <Gallery
+        emojis={config.emojis}
+        challenges={config.challenges}
+        points={config.points}
+        reactable={false}
+        reload={0}
+        emptyText={t("noPhotos")}
+      />
     </main>
   );
 }

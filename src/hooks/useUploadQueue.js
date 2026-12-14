@@ -14,6 +14,7 @@ export function useUploadQueue(onUploaded) {
   const [items, setItems] = useState([]);
   const pending = useRef([]); // ids waiting to start
   const files = useRef(new Map()); // id -> File
+  const challenges = useRef(new Map()); // id -> challenge id picked when the file was added
   const active = useRef(0);
   const onUploadedRef = useRef(onUploaded);
   onUploadedRef.current = onUploaded;
@@ -34,6 +35,7 @@ export function useUploadQueue(onUploaded) {
         file,
         (loaded) => update(id, { progress: pct(loaded, file.size) }),
         (status) => update(id, { state: status, progress: 99 }),
+        challenges.current.get(id) || null,
       )
         .then(() => {
           update(id, { state: "done", progress: 100 });
@@ -48,10 +50,11 @@ export function useUploadQueue(onUploaded) {
   }, [update]);
 
   const addFiles = useCallback(
-    (fileList) => {
+    (fileList, challenge = null) => {
       const added = [...fileList].map((file) => {
         const id = nextId++;
         files.current.set(id, file);
+        if (challenge) challenges.current.set(id, challenge);
         pending.current.push(id);
         return {
           id,

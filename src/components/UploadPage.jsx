@@ -1,12 +1,15 @@
+import { useState } from "react";
 import PickButton from "./PickButton.jsx";
 import UploadRow from "./UploadRow.jsx";
 import { CameraIcon, GalleryIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
-export default function UploadPage({ guest, points, queue, onRename }) {
+export default function UploadPage({ guest, points, challenges = [], queue, onRename }) {
   const { items, addFiles, retry, busy } = queue;
   const done = items.filter((it) => it.state === "done").length;
-  const { t } = useT();
+  const { t, lang } = useT();
+  const [challenge, setChallenge] = useState(null); // applies to the next photos picked
+  const add = (files) => addFiles(files, challenge);
 
   return (
     <>
@@ -18,6 +21,25 @@ export default function UploadPage({ guest, points, queue, onRename }) {
       </p>
 
       <div className="card">
+        {challenges.length > 0 && (
+          <div className="challenge-pick">
+            <p className="label">{t("challengeQ")}</p>
+            <div className="chips">
+              <button className={"chip" + (!challenge ? " on" : "")} onClick={() => setChallenge(null)}>
+                {t("noChallenge")}
+              </button>
+              {challenges.map((c) => (
+                <button
+                  key={c.id}
+                  className={"chip" + (challenge === c.id ? " on" : "")}
+                  onClick={() => setChallenge(c.id)}
+                >
+                  {c.emoji} {c[lang] || c.en}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="btns">
           <PickButton
             primary
@@ -25,14 +47,14 @@ export default function UploadPage({ guest, points, queue, onRename }) {
             label={t("takePhoto")}
             accept="image/*"
             capture="environment"
-            onFiles={addFiles}
+            onFiles={add}
           />
           <PickButton
             icon={<GalleryIcon />}
             label={t("uploadPhotos")}
             accept="image/*"
             multiple
-            onFiles={addFiles}
+            onFiles={add}
           />
         </div>
         {points && (

@@ -6,7 +6,7 @@
 // Admin routes need header x-admin-key matching the ADMIN_KEY secret
 // (`wrangler secret put ADMIN_KEY`). Without that secret, admin is switched off.
 //
-//   GET    /api/config                -> { title, emojis, points }
+//   GET    /api/config                -> { title, emojis, points, challenges }
 //   POST   /api/guest                 -> create guest { name } -> { id, name }
 //   GET    /api/guest                 -> current guest { id, name }
 //   PUT    /api/guest                 -> rename { name }
@@ -33,6 +33,20 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
 const MAX_THUMB_BYTES = 600 * 1024;
 const ALLOWED = /^image\//; // photos only
 const EMOJIS = ["❤️", "😂"];
+
+// Photo challenges guests can pick when uploading (shown on the gallery cards).
+// Edit freely: keep each id short and never reuse an old id for a different challenge.
+const CHALLENGES = [
+  { id: "dance", emoji: "💃", vi: "Điệu nhảy đỉnh nhất", en: "Best dance moves on the floor" },
+  { id: "couple", emoji: "💑", vi: "Cô dâu chú rể", en: "The happy couple" },
+  { id: "selfie", emoji: "🤳", vi: "Selfie cùng cô dâu chú rể", en: "Selfie with the couple" },
+  { id: "cheers", emoji: "🥂", vi: "Nâng ly chúc mừng", en: "Cheers!" },
+  { id: "rings", emoji: "💍", vi: "Nhẫn cưới", en: "The rings" },
+  { id: "funny", emoji: "😂", vi: "Khoảnh khắc hài hước nhất", en: "Funniest moment" },
+  { id: "squad", emoji: "👯", vi: "Ảnh hội bạn thân", en: "Squad photo" },
+  { id: "food", emoji: "🍰", vi: "Món ngon & bánh cưới", en: "Food & cake" },
+];
+const CHALLENGE_IDS = new Set(CHALLENGES.map((c) => c.id));
 const PAGE_SIZE = 30;
 
 // Leaderboard points
@@ -47,6 +61,7 @@ export default {
         title: env.PAGE_TITLE || "Share your photos",
         emojis: EMOJIS,
         points: POINTS,
+        challenges: CHALLENGES,
       });
     }
 
@@ -103,10 +118,15 @@ function ensureSchema(env) {
         created_at INTEGER NOT NULL,
         PRIMARY KEY (photo_id, guest_id, emoji))`,
     ].map((sql) => env.DB.prepare(sql)),
-  ).catch((e) => {
-    schemaReady = null;
-    throw e;
-  });
+  )
+    .then(() =>
+      // Added later: which challenge a photo was uploaded for. Fails harmlessly if it exists.
+      env.DB.prepare("ALTER TABLE photos ADD COLUMN challenge TEXT").run().catch(() => {}),
+    )
+    .catch((e) => {
+      schemaReady = null;
+      throw e;
+    });
   return schemaReady;
 }
 
@@ -137,8 +157,8 @@ async function recordPhoto(env, guest, obj) {
   const type = obj.httpMetadata?.contentType || "";
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    `INSERT INTO photos (id, guest_id, key, kind, type, size, original_name, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO photos (id, guest_id, key, kind, type, size, original_name, challenge, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -148,6 +168,7 @@ async function recordPhoto(env, guest, obj) {
       type,
       obj.size,
       obj.customMetadata?.originalName || null,
+      cleanChallenge(obj.customMetadata?.challenge),
       Date.now(),
     )
     .run();
@@ -190,13 +211,13 @@ async function api(request, env, url) {
   // ---- single upload (smaller files) ----
   if (p === "/api/upload" && m === "PUT") {
     const guest = await requireGuest(request, env);
-    const { name, type, size } = fileMeta(request);
+    const { name, type, size, challenge } = fileMeta(request);
     const check = validate(type, size);
     if (check) return json({ error: check }, 400);
 
     const obj = await env.BUCKET.put(makeKey(name, guest.name), request.body, {
       httpMetadata: { contentType: type },
-      customMetadata: { originalName: name, uploader: guest.name },
+      customMetadata: metadata(name, guest, challenge),
     });
     const id = await recordPhoto(env, guest, obj);
     return json({ ok: true, id });
@@ -205,7 +226,7 @@ async function api(request, env, url) {
   // ---- multipart upload (large videos) ----
   if (p === "/api/mpu/create" && m === "POST") {
     const guest = await requireGuest(request, env);
-    const { name, type, size } = await request.json();
+    const { name, type, size, challenge } = await request.json();
     const check = validate(type, size);
     if (check) return json({ error: check }, 400);
 
@@ -213,7 +234,7 @@ async function api(request, env, url) {
       makeKey(name, guest.name),
       {
         httpMetadata: { contentType: type },
-        customMetadata: { originalName: name, uploader: guest.name },
+        customMetadata: metadata(name, guest, cleanChallenge(challenge)),
       },
     );
     return json({ key: mpu.key, uploadId: mpu.uploadId });
@@ -265,7 +286,8 @@ async function api(request, env, url) {
     // cursor = "<created_at>_<id>" of the last item on the previous page
     const [cAt, cId] = (url.searchParams.get("cursor") || "").split("_");
     const { results } = await env.DB.prepare(
-      `SELECT p.id, p.guest_id, p.kind, p.thumb_key, p.created_at, g.name
+      `SELECT p.id, p.guest_id, p.kind, p.thumb_key, p.challenge, p.created_at, g.name,
+         (SELECT COUNT(*) FROM reactions r WHERE r.photo_id = p.id AND r.guest_id = p.guest_id) AS self_reactions
        FROM photos p JOIN guests g ON g.id = p.guest_id
        WHERE (?1 IS NULL OR p.guest_id = ?1)
          AND (?2 IS NULL OR p.created_at < ?2 OR (p.created_at = ?2 AND p.id < ?3))
@@ -295,6 +317,10 @@ async function api(request, env, url) {
         name: r.name,
         createdAt: r.created_at,
         hasThumb: !!r.thumb_key,
+        challenge: r.challenge,
+        // Points = upload points + reactions from others (same rule as the leaderboard)
+        basePoints: r.kind === "video" ? POINTS.video : POINTS.photo,
+        selfReactions: r.self_reactions,
         mine: !!guest && r.guest_id === guest.id, // guest ids are never sent to other guests
         canDelete: admin || (!!guest && r.guest_id === guest.id),
         reactions: reactions[r.id] || {},
@@ -582,11 +608,24 @@ async function serveObject(request, env, key, url) {
   });
 }
 
+// Saved with the file in R2 (also how the challenge reaches recordPhoto for multipart uploads)
+function metadata(name, guest, challenge) {
+  const m = { originalName: name, uploader: guest.name };
+  if (challenge) m.challenge = challenge;
+  return m;
+}
+
+// Unknown / empty -> null (photo without a challenge)
+function cleanChallenge(id) {
+  return CHALLENGE_IDS.has(id) ? id : null;
+}
+
 function fileMeta(request) {
   return {
     name: decodeURIComponent(request.headers.get("x-file-name") || "file"),
     type: request.headers.get("content-type") || "",
     size: parseInt(request.headers.get("content-length") || "0", 10),
+    challenge: cleanChallenge(request.headers.get("x-challenge")),
   };
 }
 

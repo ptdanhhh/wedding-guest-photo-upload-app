@@ -2,13 +2,20 @@ import { useState } from "react";
 import { usePhotos } from "../hooks/usePhotos.js";
 import { mediaUrl } from "../lib/api.js";
 import Viewer from "./Viewer.jsx";
-import { totalReactions } from "./Reactions.jsx";
-import { PlayIcon } from "./Icons.jsx";
+import { PlayIcon, UserIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
-// Grid of photos/videos. mine=true -> "My photos" tab.
-// reactable=false (admin page): tiles show the reaction total instead of buttons.
-export default function Gallery({ mine = false, emojis, reload, emptyText, reactable = true }) {
+// Gallery of photo cards, 2 per row. mine=true -> "My photos" tab.
+// reactable=false (admin page): the reaction pill only shows counts.
+export default function Gallery({
+  mine = false,
+  emojis,
+  challenges = [],
+  points,
+  reload,
+  emptyText,
+  reactable = true,
+}) {
   const { photos, loading, error, hasMore, refresh, loadMore, react, remove } = usePhotos({
     mine,
     reload,
@@ -16,6 +23,7 @@ export default function Gallery({ mine = false, emojis, reload, emptyText, react
   // Track the open photo by id, so new uploads arriving in the list don't shift it
   const [openId, setOpenId] = useState(null);
   const { t } = useT();
+  const challengeById = Object.fromEntries(challenges.map((c) => [c.id, c]));
   const openIndex = photos.findIndex((p) => p.id === openId);
 
   return (
@@ -32,41 +40,19 @@ export default function Gallery({ mine = false, emojis, reload, emptyText, react
       {error && <p className="banner">{t.err(error)}</p>}
       {!loading && !error && photos.length === 0 && <p className="empty">{emptyText}</p>}
 
-      <div className="grid">
-        {photos.map((p) => {
-          const n = totalReactions(p.reactions);
-          return (
-            <div key={p.id} className="tile">
-              <button className="tile-open" onClick={() => setOpenId(p.id)} aria-label={t("photoBy", { name: p.name })}>
-                {p.hasThumb || p.kind === "photo" ? (
-                  <img src={mediaUrl(p.id, { thumb: p.hasThumb })} alt="" loading="lazy" />
-                ) : (
-                  <div className="tile-blank" />
-                )}
-                {p.kind === "video" && (
-                  <span className="tile-play">
-                    <PlayIcon />
-                  </span>
-                )}
-              </button>
-              {reactable ? (
-                <div className="tile-reacts">
-                  {emojis.map((e) => {
-                    const r = p.reactions[e] || { count: 0, mine: false };
-                    return (
-                      <button key={e} className={"tile-react" + (r.mine ? " on" : "")} onClick={() => react(p.id, e)}>
-                        {e}
-                        {r.count > 0 && <b>{r.count}</b>}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                n > 0 && <span className="tile-count">❤️ {n}</span>
-              )}
-            </div>
-          );
-        })}
+      <div className="cards">
+        {photos.map((p) => (
+          <PhotoCard
+            key={p.id}
+            photo={p}
+            emojis={emojis}
+            challenge={challengeById[p.challenge]}
+            reactionPoints={points?.reaction ?? 2}
+            reactable={reactable}
+            onOpen={() => setOpenId(p.id)}
+            onReact={(e) => react(p.id, e)}
+          />
+        ))}
       </div>
 
       {hasMore && (
@@ -87,5 +73,64 @@ export default function Gallery({ mine = false, emojis, reload, emptyText, react
         />
       )}
     </>
+  );
+}
+
+// Points this photo earned: upload points + reactions from other guests (as on the leaderboard).
+// The owner's own reactions don't count; when you are the owner, "mine" tells us which are yours.
+function photoPoints(p, reactionPoints) {
+  const all = Object.values(p.reactions);
+  const total = all.reduce((n, r) => n + r.count, 0);
+  const self = p.mine ? all.filter((r) => r.mine).length : p.selfReactions || 0;
+  return (p.basePoints || 0) + (total - self) * reactionPoints;
+}
+
+function PhotoCard({ photo: p, emojis, challenge, reactionPoints, reactable, onOpen, onReact }) {
+  const { t, lang } = useT();
+  return (
+    <article className="pcard">
+      <button className="pcard-media" onClick={onOpen} aria-label={t("photoBy", { name: p.name })}>
+        {p.hasThumb || p.kind === "photo" ? (
+          <img src={mediaUrl(p.id, { thumb: p.hasThumb })} alt="" loading="lazy" />
+        ) : (
+          <div className="tile-blank" />
+        )}
+        {p.kind === "video" && (
+          <span className="tile-play">
+            <PlayIcon />
+          </span>
+        )}
+        <span className="pcard-points" aria-label={t("pointsBadge", { n: photoPoints(p, reactionPoints) })}>
+          ⭐ {photoPoints(p, reactionPoints)}
+        </span>
+      </button>
+      <div className="pcard-body">
+        {challenge && (
+          <p className="pcard-challenge">
+            {challenge.emoji} {challenge[lang] || challenge.en}
+          </p>
+        )}
+        <div className="pcard-foot">
+          <span className="pcard-who">
+            <UserIcon />
+            <span>{p.name}</span>
+          </span>
+          <span className="pcard-reacts">
+            {emojis.map((e) => {
+              const r = p.reactions[e] || { count: 0, mine: false };
+              return reactable ? (
+                <button key={e} className={"pcard-react" + (r.mine ? " on" : "")} onClick={onReact.bind(null, e)}>
+                  {e} <b>{r.count}</b>
+                </button>
+              ) : (
+                <span key={e} className="pcard-react">
+                  {e} <b>{r.count}</b>
+                </span>
+              );
+            })}
+          </span>
+        </div>
+      </div>
+    </article>
   );
 }

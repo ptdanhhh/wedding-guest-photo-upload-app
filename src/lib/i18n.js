@@ -32,6 +32,9 @@ const STRINGS = {
     pointsNote: "+{photo} điểm mỗi ảnh · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
+    challengeQ: "Ảnh này cho thử thách nào? (không bắt buộc)",
+    noChallenge: "Không chọn",
+    pointsBadge: "{n} điểm",
     switchPersonConfirm: "Ảnh vẫn đang được tải lên. Vẫn đổi người dùng?",
 
     // upload row
@@ -111,6 +114,9 @@ const STRINGS = {
     pointsNote: "+{photo} points per photo · +{reaction} for every reaction you get",
     uploadedOf: "{done} of {total} uploaded",
     keepBrowsing: " · you can keep browsing, uploads continue in the background",
+    challengeQ: "Which challenge is this for? (optional)",
+    noChallenge: "None",
+    pointsBadge: "{n} points",
     switchPersonConfirm: "Uploads are still running. Switch person anyway?",
 
     waiting: "Waiting…",
