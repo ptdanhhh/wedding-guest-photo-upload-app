@@ -2,10 +2,9 @@
 // Files live in R2 (BUCKET); guests, photo records and reactions live in D1 (DB).
 // The React UI is built by Vite and served as static assets (see wrangler.toml).
 //
-// Every /api/* route needs the upload key (header x-upload-key, or ?k= for media links),
-// except GET /api/config. Routes that act as a guest also need header x-guest-id.
+// The app is open to anyone with the URL. Routes that act as a guest need header x-guest-id.
 //
-//   GET    /api/config                -> { title, keyOk, emojis, points }
+//   GET    /api/config                -> { title, emojis, points }
 //   POST   /api/guest                 -> create guest { name } -> { id, name }
 //   GET    /api/guest                 -> current guest { id, name }
 //   PUT    /api/guest                 -> rename { name }
@@ -37,16 +36,12 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/config") {
       return json({
         title: env.PAGE_TITLE || "Share your photos",
-        keyOk: keyMatches(request, env, url),
         emojis: EMOJIS,
         points: POINTS,
       });
     }
 
     if (url.pathname.startsWith("/api/")) {
-      if (!keyMatches(request, env, url)) {
-        return json({ error: "Invalid or missing upload key" }, 401);
-      }
       try {
         await ensureSchema(env);
         return await api(request, env, url);
@@ -355,18 +350,6 @@ async function api(request, env, url) {
 }
 
 // ---------- helpers ----------
-
-// No UPLOAD_KEY secret set -> open to anyone. Set -> key must match.
-// Media links (<img src>) can't send headers, so they carry the key as ?k=.
-// Compared in constant time so the key can't be guessed by timing responses.
-function keyMatches(request, env, url) {
-  if (!env.UPLOAD_KEY) return true;
-  const enc = new TextEncoder();
-  const given = enc.encode(request.headers.get("x-upload-key") || url.searchParams.get("k") || "");
-  const want = enc.encode(env.UPLOAD_KEY);
-  if (given.byteLength !== want.byteLength) return false;
-  return crypto.subtle.timingSafeEqual(given, want);
-}
 
 // Multipart calls may only touch objects this app created
 function ownKey(key) {

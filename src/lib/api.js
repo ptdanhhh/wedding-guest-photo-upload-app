@@ -1,22 +1,4 @@
-// Talking to the Worker: adds the upload key and the guest id to every request.
-
-// Upload key from the link (?k=...). Remembered on this device so it still
-// works if the guest reopens the page without the ?k= part.
-export const UPLOAD_KEY = (() => {
-  const fromUrl = new URLSearchParams(location.search).get("k");
-  try {
-    if (fromUrl) localStorage.setItem("uploadKey", fromUrl);
-    return fromUrl || localStorage.getItem("uploadKey") || "";
-  } catch {
-    return fromUrl || "";
-  }
-})();
-
-export function forgetKey() {
-  try {
-    localStorage.removeItem("uploadKey");
-  } catch {}
-}
+// Talking to the Worker: adds the guest id to every request.
 
 // ---- guest identity (this device) ----
 const GUEST_KEY = "guest";
@@ -42,7 +24,7 @@ export function guestId() {
 }
 
 export function authHeaders(extra = {}) {
-  return { "x-upload-key": UPLOAD_KEY, "x-guest-id": guestId(), ...extra };
+  return { "x-guest-id": guestId(), ...extra };
 }
 
 export class ApiError extends Error {
@@ -63,10 +45,11 @@ export async function api(path, { method = "GET", body } = {}) {
   return data;
 }
 
-// URL for <img>/<video>: those can't send headers, so the key goes in the query string
+// URL for <img>/<video>
 export function mediaUrl(id, { thumb = false, download = false } = {}) {
-  const q = new URLSearchParams({ k: UPLOAD_KEY });
+  const q = new URLSearchParams();
   if (thumb) q.set("thumb", "1");
   if (download) q.set("download", "1");
-  return `/api/media/${id}?${q}`;
+  const qs = q.toString();
+  return qs ? `/api/media/${id}?${qs}` : `/api/media/${id}`;
 }

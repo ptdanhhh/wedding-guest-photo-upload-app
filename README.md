@@ -32,14 +32,9 @@ You'll get a URL like `https://wedding-photo-upload-app.<your-subdomain>.workers
 ### Custom domain (optional)
 Cloudflare dashboard → Workers & Pages → wedding-photo-upload-app → Settings → Domains & Routes → Add → Custom domain (e.g. `upload.yourdomain.com`).
 
-## Stop strangers from uploading (recommended)
+## Access
 
-```bash
-pnpm wrangler secret put UPLOAD_KEY     # type a random string, e.g. 7fk29xq
-```
-
-Then share the link **with the key**: `https://upload.yourdomain.com/?k=7fk29xq`
-(It works well as a QR code.) Requests without the right key get a 401.
+The app is open to anyone who has the URL: guests just open the domain (or scan a QR code of it).
 
 ## Getting the files out
 
@@ -52,8 +47,6 @@ Then share the link **with the key**: `https://upload.yourdomain.com/?k=7fk29xq`
 pnpm dev                 # Vite dev server with hot reload; the Worker + a simulated R2 bucket run locally
 ```
 
-To test the upload key locally, put `UPLOAD_KEY=yourkey` in a `.dev.vars` file.
-
 ## Project layout
 
 ```
@@ -63,7 +56,7 @@ src/                        React app
   components/               Welcome, TabBar, UploadPage, Gallery, Viewer, Reactions, Leaderboard, ...
   hooks/useUploadQueue.js   upload queue (3 at a time, retry)
   hooks/usePhotos.js        gallery data, reactions, delete
-  lib/api.js                API calls, upload key, guest identity
+  lib/api.js                API calls, guest identity
   lib/upload.js             single + multipart upload (XHR for progress)
   lib/thumbnail.js          small gallery previews (originals stay full size)
   styles.css

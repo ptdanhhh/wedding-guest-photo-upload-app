@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, forgetKey, loadGuest, saveGuest, UPLOAD_KEY, ApiError } from "./lib/api.js";
+import { api, loadGuest, saveGuest, ApiError } from "./lib/api.js";
 import { useUploadQueue } from "./hooks/useUploadQueue.js";
 import Welcome from "./components/Welcome.jsx";
 import TabBar, { TABS } from "./components/TabBar.jsx";
@@ -17,7 +17,6 @@ function tabFromHash() {
 
 export default function App() {
   const [config, setConfig] = useState({ title: DEFAULT_TITLE, emojis: DEFAULT_EMOJIS, points: null });
-  const [keyOk, setKeyOk] = useState(true); // false = link is missing / has a wrong key
   const [guest, setGuest] = useState(loadGuest);
   const [tab, setTabState] = useState(tabFromHash);
   const [version, setVersion] = useState(0); // bumped after uploads -> refetch lists
@@ -32,17 +31,12 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  // Config + key check
+  // Config
   useEffect(() => {
-    fetch("/api/config", { headers: { "x-upload-key": UPLOAD_KEY } })
+    fetch("/api/config")
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
-        if (!cfg) return;
-        setConfig((c) => ({ ...c, ...cfg }));
-        if (cfg.keyOk === false) {
-          setKeyOk(false);
-          forgetKey();
-        }
+        if (cfg) setConfig((c) => ({ ...c, ...cfg }));
       })
       .catch(() => {});
   }, []);
@@ -62,7 +56,7 @@ export default function App() {
         }
       })
       .catch((e) => {
-        if (e instanceof ApiError && e.status === 401 && e.message !== "Invalid or missing upload key") {
+        if (e instanceof ApiError && e.status === 401) {
           saveGuest(null);
           setGuest(null);
         }
@@ -83,17 +77,6 @@ export default function App() {
     saveGuest(null);
     setGuest(null);
   };
-
-  if (!keyOk) {
-    return (
-      <main>
-        <h1>{config.title}</h1>
-        <p className="banner">
-          This link is incomplete. Please use the full link or scan the QR code you were given.
-        </p>
-      </main>
-    );
-  }
 
   if (!guest) return <Welcome title={config.title} onDone={register} />;
 
