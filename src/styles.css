@@ -76,22 +76,22 @@ span.pcard-react { cursor:default; }
 .pcard-react.on { background:var(--accent); }
 
 /* challenge picker on the upload page */
-.challenge-pick { margin-bottom:16px; }
+.challenge-pick { margin-top:16px; }
 .challenge-pick .label { margin:0 0 8px; font-size:.9rem; color:var(--muted); }
 .ch-list { display:flex; flex-direction:column; gap:10px; }
 .ch-card { position:relative; display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px 12px 12px; text-align:left;
   border:2px solid #f0c98a; border-radius:18px; background:#fff; color:var(--ink); font:inherit; cursor:pointer;
   box-shadow:0 2px 8px rgba(0,0,0,.06); transition:background .15s, border-color .15s, color .15s; }
 .ch-emoji { flex:none; display:grid; place-items:center; width:54px; height:54px; border-radius:14px; font-size:1.8rem;
-  background:linear-gradient(135deg, #b78bff, #8a3ffc); }
+  background:#7a2323; }
 .ch-title { flex:1; min-width:0; font-weight:700; font-size:1.02rem; line-height:1.3; }
 .ch-points { position:absolute; top:-9px; right:12px; background:#f6c344; color:#5a3d00; font-weight:700; font-size:.75rem;
   border-radius:999px; padding:3px 9px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
 .ch-check { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:2px solid #ddd; color:transparent; }
 .ch-check svg { width:18px; height:18px; }
-.ch-card.on { background:#8a3ffc; border-color:#8a3ffc; color:#fff; }
-.ch-card.on .ch-emoji { background:#fff; }
-.ch-card.on .ch-check { background:#fff; border-color:#fff; color:#8a3ffc; }
+.ch-card.on { background:#5c1a1a; border-color:#5c1a1a; color:#fff; }
+.ch-card.on .ch-emoji { background:#fbf7f0; }
+.ch-card.on .ch-check { background:#fff; border-color:#fff; color:#5c1a1a; }
 
 .tile-play { position:absolute; inset:0; display:grid; place-items:center; color:#fff; pointer-events:none; }
 .tile-play svg { width:30px; height:30px; filter:drop-shadow(0 1px 3px rgba(0,0,0,.6)); }

@@ -51,7 +51,8 @@ const CHALLENGE_IDS = new Set(CHALLENGES.map((c) => c.id));
 const PAGE_SIZE = 30;
 
 // Leaderboard points
-const POINTS = { photo: 10, video: 20, reaction: 2 };
+// A photo earns points only when tagged with a challenge (photo: 0, challenge: +10).
+const POINTS = { photo: 0, video: 20, reaction: 2, challenge: 10 };
 
 export default {
   async fetch(request, env) {
@@ -330,8 +331,10 @@ async function api(request, env, url) {
         createdAt: r.created_at,
         hasThumb: !!r.thumb_key,
         challenge: r.challenge,
-        // Points = upload points + reactions from others (same rule as the leaderboard)
-        basePoints: r.kind === "video" ? POINTS.video : POINTS.photo,
+        // Points = upload points + challenge bonus + reactions from others (same rule as the leaderboard)
+        basePoints:
+          (r.kind === "video" ? POINTS.video : POINTS.photo) +
+          (r.challenge ? POINTS.challenge : 0),
         selfReactions: r.self_reactions,
         mine: !!guest && r.guest_id === guest.id, // guest ids are never sent to other guests
         canDelete: admin || (!!guest && r.guest_id === guest.id),
@@ -466,6 +469,7 @@ async function api(request, env, url) {
       `SELECT g.id, g.name,
          (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'photo') AS photos,
          (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'video') AS videos,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.challenge IS NOT NULL) AS challenges,
          (SELECT COUNT(*) FROM reactions r JOIN photos p ON p.id = r.photo_id
             WHERE p.guest_id = g.id AND r.guest_id <> g.id) AS reactions
        FROM guests g`,
@@ -481,6 +485,7 @@ async function api(request, env, url) {
         points:
           r.photos * POINTS.photo +
           r.videos * POINTS.video +
+          r.challenges * POINTS.challenge +
           r.reactions * POINTS.reaction,
       }))
       .filter((r) => r.points > 0)

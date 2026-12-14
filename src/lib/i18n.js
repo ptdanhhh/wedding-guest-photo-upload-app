@@ -29,7 +29,7 @@ const STRINGS = {
     notYou: "Không phải bạn?",
     takePhoto: "Chụp ảnh",
     uploadPhotos: "Tải ảnh lên",
-    pointsNote: "+{photo} điểm mỗi ảnh · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
+    pointsNote: "+{challenge} điểm cho mỗi ảnh có chọn thử thách · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
     challengeQ: "Ảnh này cho thử thách nào? (không bắt buộc)",
@@ -68,7 +68,7 @@ const STRINGS = {
     deleteConfirm: "Xoá ảnh này khỏi thư viện? Không thể hoàn tác.",
 
     // leaderboard
-    boardNote: "Ảnh +{photo} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
+    boardNote: "Ảnh có thử thách +{challenge} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
     boardEmpty: "Chưa có điểm nào. Hãy là người đầu tiên tải ảnh lên!",
     you: " (bạn)",
     boardStats: "{photos} ảnh · {reactions} lượt cảm xúc",
@@ -111,7 +111,7 @@ const STRINGS = {
     notYou: "Not you?",
     takePhoto: "Take photo",
     uploadPhotos: "Upload photos",
-    pointsNote: "+{photo} points per photo · +{reaction} for every reaction you get",
+    pointsNote: "+{challenge} points for each photo with a challenge · +{reaction} for every reaction you get",
     uploadedOf: "{done} of {total} uploaded",
     keepBrowsing: " · you can keep browsing, uploads continue in the background",
     challengeQ: "Which challenge is this for? (optional)",
@@ -146,7 +146,7 @@ const STRINGS = {
     deleting: "Deleting…",
     deleteConfirm: "Delete this from the gallery? This can't be undone.",
 
-    boardNote: "Photo +{photo} · Each reaction you get +{reaction}",
+    boardNote: "Challenge photo +{challenge} · Each reaction you get +{reaction}",
     boardEmpty: "No points yet. Be the first to upload!",
     you: " (you)",
     boardStats: "{photos} photos · {reactions} reactions",

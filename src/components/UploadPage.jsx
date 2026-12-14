@@ -21,25 +21,6 @@ export default function UploadPage({ guest, points, challenges = [], queue, onRe
       </p>
 
       <div className="card">
-        {challenges.length > 0 && (
-          <div className="challenge-pick">
-            <p className="label">{t("challengeQ")}</p>
-            {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
-            <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
-              <ChallengeCard emoji="📷" title={t("noChallenge")} on={!challenge} onPick={() => setChallenge(null)} />
-              {challenges.map((c) => (
-                <ChallengeCard
-                  key={c.id}
-                  emoji={c.emoji}
-                  title={c[lang] || c.en}
-                  reward={points?.photo}
-                  on={challenge === c.id}
-                  onPick={() => setChallenge(c.id)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
         <div className="btns">
           <PickButton
             primary
@@ -57,6 +38,25 @@ export default function UploadPage({ guest, points, challenges = [], queue, onRe
             onFiles={add}
           />
         </div>
+        {challenges.length > 0 && (
+          <div className="challenge-pick">
+            <p className="label">{t("challengeQ")}</p>
+            {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
+            <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
+              <ChallengeCard emoji="📷" title={t("noChallenge")} on={!challenge} onPick={() => setChallenge(null)} />
+              {challenges.map((c) => (
+                <ChallengeCard
+                  key={c.id}
+                  emoji={c.emoji}
+                  title={c[lang] || c.en}
+                  reward={points?.challenge}
+                  on={challenge === c.id}
+                  onPick={() => setChallenge(c.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
         {points && (
           <p className="points-note">
             {t("pointsNote", points)}
