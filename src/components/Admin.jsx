@@ -58,6 +58,7 @@ function Login({ error, onKey }) {
     <main className="welcome">
       <h1>{t("admin")}</h1>
       <form
+        autoComplete="off"
         className="card"
         onSubmit={(e) => {
           e.preventDefault();
@@ -66,7 +67,20 @@ function Login({ error, onKey }) {
       >
         {error && <p className="banner">{t.err(error)}</p>}
         <label className="name" htmlFor="admin-key">{t("adminKey")}</label>
-        <input id="admin-key" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoFocus />
+        <input
+          id="admin-key"
+          name="admin-access-code"
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
+        />
         <button className="btn primary wide" type="submit">{t("logIn")}</button>
       </form>
     </main>

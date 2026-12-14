@@ -25,7 +25,7 @@ export default function Welcome({ title, onDone }) {
     <main className="welcome">
       <h1>{title}</h1>
       <p className="sub">{t("welcomeSub")}</p>
-      <form className="card" onSubmit={submit}>
+      <form className="card" onSubmit={submit} autoComplete="off">
         <label className="name" htmlFor="who">
           {t("yourNameQ")}
         </label>
@@ -35,7 +35,14 @@ export default function Welcome({ title, onDone }) {
           placeholder={t("yourName")}
           maxLength={40}
           autoFocus
-          autoComplete="name"
+          name="guest-display-label"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
