@@ -1,0 +1,22 @@
+name = "r2-uploader"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+# The React app (built by Vite) is served as static assets.
+# /api/* requests go to the Worker first; everything else is the SPA.
+[assets]
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+PAGE_TITLE = "Share your photos"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "danhnghiwedding"
+
+# Guests, photo list, reactions and leaderboard. Tables are created automatically.
+[[d1_databases]]
+binding = "DB"
+database_name = "wedding-photos"
+database_id = "b17089f5-2107-489a-a390-63bc3fb3f0a7"

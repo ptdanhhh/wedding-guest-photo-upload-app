@@ -1,0 +1,476 @@
+// Cloudflare Worker: API for the wedding photo app.
+// Files live in R2 (BUCKET); guests, photo records and reactions live in D1 (DB).
+// The React UI is built by Vite and served as static assets (see wrangler.toml).
+//
+// Every /api/* route needs the upload key (header x-upload-key, or ?k= for media links),
+// except GET /api/config. Routes that act as a guest also need header x-guest-id.
+//
+//   GET    /api/config                -> { title, keyOk, emojis, points }
+//   POST   /api/guest                 -> create guest { name } -> { id, name }
+//   GET    /api/guest                 -> current guest { id, name }
+//   PUT    /api/guest                 -> rename { name }
+//   PUT    /api/upload                -> small file (single request) -> { id }
+//   POST   /api/mpu/create            -> start multipart upload (large videos)
+//   PUT    /api/mpu/part              -> upload one part
+//   POST   /api/mpu/complete          -> finish multipart upload -> { id }
+//   POST   /api/mpu/abort             -> cancel multipart upload
+//   PUT    /api/photos/:id/thumb      -> small preview image for the gallery (owner only)
+//   GET    /api/photos?mine=1&cursor= -> gallery page
+//   POST   /api/photos/:id/react      -> toggle a reaction { emoji }
+//   DELETE /api/photos/:id            -> delete own photo
+//   GET    /api/leaderboard           -> ranked guests
+//   GET    /api/media/:id[?thumb=1]   -> the file itself (supports video seeking)
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
+const MAX_THUMB_BYTES = 600 * 1024;
+const ALLOWED = /^image\//; // photos only
+const EMOJIS = ["❤️", "😂", "😍", "🎉"];
+const PAGE_SIZE = 30;
+
+// Leaderboard points
+const POINTS = { photo: 10, video: 20, reaction: 2 };
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (request.method === "GET" && url.pathname === "/api/config") {
+      return json({
+        title: env.PAGE_TITLE || "Share your photos",
+        keyOk: keyMatches(request, env, url),
+        emojis: EMOJIS,
+        points: POINTS,
+      });
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      if (!keyMatches(request, env, url)) {
+        return json({ error: "Invalid or missing upload key" }, 401);
+      }
+      try {
+        await ensureSchema(env);
+        return await api(request, env, url);
+      } catch (err) {
+        if (err instanceof HttpError) return json({ error: err.message }, err.status);
+        console.error(err); // visible in `wrangler tail` / dashboard logs, not to visitors
+        return json({ error: "Server error, please try again" }, 500);
+      }
+    }
+
+    // Anything else is handled by static assets; this is only reached if no asset matched.
+    return new Response("Not found", { status: 404 });
+  },
+};
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// ---------- database ----------
+
+let schemaReady = null;
+function ensureSchema(env) {
+  schemaReady ??= env.DB.batch(
+    [
+      `CREATE TABLE IF NOT EXISTS guests (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        created_at INTEGER NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS photos (
+        id TEXT PRIMARY KEY,
+        guest_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        thumb_key TEXT,
+        kind TEXT NOT NULL,
+        type TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        original_name TEXT,
+        created_at INTEGER NOT NULL)`,
+      `CREATE INDEX IF NOT EXISTS photos_created ON photos (created_at DESC, id DESC)`,
+      `CREATE INDEX IF NOT EXISTS photos_guest ON photos (guest_id)`,
+      `CREATE TABLE IF NOT EXISTS reactions (
+        photo_id TEXT NOT NULL,
+        guest_id TEXT NOT NULL,
+        emoji TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (photo_id, guest_id, emoji))`,
+    ].map((sql) => env.DB.prepare(sql)),
+  ).catch((e) => {
+    schemaReady = null;
+    throw e;
+  });
+  return schemaReady;
+}
+
+async function currentGuest(request, env) {
+  const id = request.headers.get("x-guest-id");
+  if (!id) return null;
+  return env.DB.prepare("SELECT id, name FROM guests WHERE id = ?").bind(id).first();
+}
+
+async function requireGuest(request, env) {
+  const g = await currentGuest(request, env);
+  if (!g) throw new HttpError(401, "Please enter your name again");
+  return g;
+}
+
+function cleanName(name) {
+  const n = String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+  if (!n) throw new HttpError(400, "Please enter your name");
+  return n;
+}
+
+async function recordPhoto(env, guest, obj) {
+  const type = obj.httpMetadata?.contentType || "";
+  const id = crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO photos (id, guest_id, key, kind, type, size, original_name, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      guest.id,
+      obj.key,
+      type.startsWith("video/") ? "video" : "photo",
+      type,
+      obj.size,
+      obj.customMetadata?.originalName || null,
+      Date.now(),
+    )
+    .run();
+  return id;
+}
+
+// ---------- routes ----------
+
+async function api(request, env, url) {
+  const p = url.pathname;
+  const m = request.method;
+  let match;
+
+  // ---- guests ----
+  if (p === "/api/guest" && m === "POST") {
+    const { name } = await request.json();
+    const guest = { id: crypto.randomUUID(), name: cleanName(name) };
+    await env.DB.prepare("INSERT INTO guests (id, name, created_at) VALUES (?, ?, ?)")
+      .bind(guest.id, guest.name, Date.now())
+      .run();
+    return json(guest);
+  }
+
+  if (p === "/api/guest" && m === "GET") {
+    return json(await requireGuest(request, env));
+  }
+
+  if (p === "/api/guest" && m === "PUT") {
+    const guest = await requireGuest(request, env);
+    const { name } = await request.json();
+    guest.name = cleanName(name);
+    await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?").bind(guest.name, guest.id).run();
+    return json(guest);
+  }
+
+  // ---- single upload (smaller files) ----
+  if (p === "/api/upload" && m === "PUT") {
+    const guest = await requireGuest(request, env);
+    const { name, type, size } = fileMeta(request);
+    const check = validate(type, size);
+    if (check) return json({ error: check }, 400);
+
+    const obj = await env.BUCKET.put(makeKey(name, guest.name), request.body, {
+      httpMetadata: { contentType: type },
+      customMetadata: { originalName: name, uploader: guest.name },
+    });
+    const id = await recordPhoto(env, guest, obj);
+    return json({ ok: true, id });
+  }
+
+  // ---- multipart upload (large videos) ----
+  if (p === "/api/mpu/create" && m === "POST") {
+    const guest = await requireGuest(request, env);
+    const { name, type, size } = await request.json();
+    const check = validate(type, size);
+    if (check) return json({ error: check }, 400);
+
+    const mpu = await env.BUCKET.createMultipartUpload(makeKey(name, guest.name), {
+      httpMetadata: { contentType: type },
+      customMetadata: { originalName: name, uploader: guest.name },
+    });
+    return json({ key: mpu.key, uploadId: mpu.uploadId });
+  }
+
+  if (p === "/api/mpu/part" && m === "PUT") {
+    const key = url.searchParams.get("key");
+    const uploadId = url.searchParams.get("uploadId");
+    const partNumber = parseInt(url.searchParams.get("partNumber"), 10);
+    if (!ownKey(key) || !uploadId || !(partNumber >= 1 && partNumber <= 10000)) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const mpu = env.BUCKET.resumeMultipartUpload(key, uploadId);
+    const part = await mpu.uploadPart(partNumber, request.body);
+    return json(part); // { partNumber, etag }
+  }
+
+  if (p === "/api/mpu/complete" && m === "POST") {
+    const guest = await requireGuest(request, env);
+    const { key, uploadId, parts } = await request.json();
+    if (!ownKey(key) || !uploadId || !Array.isArray(parts)) return json({ error: "Bad request" }, 400);
+    const obj = await env.BUCKET.resumeMultipartUpload(key, uploadId).complete(parts);
+    const id = await recordPhoto(env, guest, obj);
+    return json({ ok: true, id });
+  }
+
+  if (p === "/api/mpu/abort" && m === "POST") {
+    const { key, uploadId } = await request.json();
+    if (!ownKey(key) || !uploadId) return json({ error: "Bad request" }, 400);
+    await env.BUCKET.resumeMultipartUpload(key, uploadId).abort();
+    return json({ ok: true });
+  }
+
+  // ---- gallery ----
+  if (p === "/api/photos" && m === "GET") {
+    const guest = await currentGuest(request, env);
+    const mine = url.searchParams.get("mine") === "1";
+    if (mine && !guest) throw new HttpError(401, "Please enter your name again");
+
+    // cursor = "<created_at>_<id>" of the last item on the previous page
+    const [cAt, cId] = (url.searchParams.get("cursor") || "").split("_");
+    const { results } = await env.DB.prepare(
+      `SELECT p.id, p.guest_id, p.kind, p.thumb_key, p.created_at, g.name
+       FROM photos p JOIN guests g ON g.id = p.guest_id
+       WHERE (?1 IS NULL OR p.guest_id = ?1)
+         AND (?2 IS NULL OR p.created_at < ?2 OR (p.created_at = ?2 AND p.id < ?3))
+       ORDER BY p.created_at DESC, p.id DESC
+       LIMIT ?4`,
+    )
+      .bind(mine ? guest.id : null, cAt ? Number(cAt) : null, cId || "", PAGE_SIZE + 1)
+      .all();
+
+    const page = results.slice(0, PAGE_SIZE);
+    const reactions = await reactionsFor(env, page.map((r) => r.id), guest?.id);
+    const last = page[page.length - 1];
+
+    return json({
+      photos: page.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        name: r.name,
+        createdAt: r.created_at,
+        hasThumb: !!r.thumb_key,
+        mine: !!guest && r.guest_id === guest.id, // guest ids are never sent to other guests
+        reactions: reactions[r.id] || {},
+      })),
+      cursor: results.length > PAGE_SIZE ? `${last.created_at}_${last.id}` : null,
+    });
+  }
+
+  if ((match = p.match(/^\/api\/photos\/([\w-]+)\/thumb$/)) && m === "PUT") {
+    const guest = await requireGuest(request, env);
+    const photo = await ownPhoto(env, match[1], guest);
+    const size = parseInt(request.headers.get("content-length") || "0", 10);
+    if (request.headers.get("content-type") !== "image/jpeg" || !size || size > MAX_THUMB_BYTES) {
+      return json({ error: "Bad thumbnail" }, 400);
+    }
+    const thumbKey = `thumbs/${photo.id}.jpg`;
+    await env.BUCKET.put(thumbKey, request.body, { httpMetadata: { contentType: "image/jpeg" } });
+    await env.DB.prepare("UPDATE photos SET thumb_key = ? WHERE id = ?").bind(thumbKey, photo.id).run();
+    return json({ ok: true });
+  }
+
+  if ((match = p.match(/^\/api\/photos\/([\w-]+)\/react$/)) && m === "POST") {
+    const guest = await requireGuest(request, env);
+    const { emoji } = await request.json();
+    if (!EMOJIS.includes(emoji)) return json({ error: "Bad reaction" }, 400);
+    const exists = await env.DB.prepare("SELECT 1 FROM photos WHERE id = ?").bind(match[1]).first();
+    if (!exists) return json({ error: "Photo not found" }, 404);
+
+    const del = await env.DB.prepare(
+      "DELETE FROM reactions WHERE photo_id = ? AND guest_id = ? AND emoji = ?",
+    )
+      .bind(match[1], guest.id, emoji)
+      .run();
+    if (!del.meta.changes) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO reactions (photo_id, guest_id, emoji, created_at) VALUES (?, ?, ?, ?)",
+      )
+        .bind(match[1], guest.id, emoji, Date.now())
+        .run();
+    }
+    const r = await reactionsFor(env, [match[1]], guest.id);
+    return json({ reactions: r[match[1]] || {} });
+  }
+
+  if ((match = p.match(/^\/api\/photos\/([\w-]+)$/)) && m === "DELETE") {
+    const guest = await requireGuest(request, env);
+    const photo = await ownPhoto(env, match[1], guest);
+    await env.BUCKET.delete([photo.key, photo.thumb_key].filter(Boolean));
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM reactions WHERE photo_id = ?").bind(photo.id),
+      env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(photo.id),
+    ]);
+    return json({ ok: true });
+  }
+
+  // ---- leaderboard ----
+  if (p === "/api/leaderboard" && m === "GET") {
+    const guest = await currentGuest(request, env);
+    const { results } = await env.DB.prepare(
+      `SELECT g.id, g.name,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'photo') AS photos,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'video') AS videos,
+         (SELECT COUNT(*) FROM reactions r JOIN photos p ON p.id = r.photo_id
+            WHERE p.guest_id = g.id AND r.guest_id <> g.id) AS reactions
+       FROM guests g`,
+    ).all();
+
+    const rows = results
+      .map((r) => ({
+        name: r.name,
+        me: !!guest && r.id === guest.id,
+        photos: r.photos,
+        videos: r.videos,
+        reactions: r.reactions,
+        points: r.photos * POINTS.photo + r.videos * POINTS.video + r.reactions * POINTS.reaction,
+      }))
+      .filter((r) => r.points > 0)
+      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+      .slice(0, 100);
+    return json({ rows, points: POINTS });
+  }
+
+  // ---- media ----
+  if ((match = p.match(/^\/api\/media\/([\w-]+)$/)) && (m === "GET" || m === "HEAD")) {
+    const photo = await env.DB.prepare("SELECT key, thumb_key FROM photos WHERE id = ?")
+      .bind(match[1])
+      .first();
+    if (!photo) return json({ error: "Not found" }, 404);
+    const wantThumb = url.searchParams.get("thumb") === "1" && photo.thumb_key;
+    return serveObject(request, env, wantThumb ? photo.thumb_key : photo.key, url);
+  }
+
+  return json({ error: "Not found" }, 404);
+}
+
+// ---------- helpers ----------
+
+// No UPLOAD_KEY secret set -> open to anyone. Set -> key must match.
+// Media links (<img src>) can't send headers, so they carry the key as ?k=.
+// Compared in constant time so the key can't be guessed by timing responses.
+function keyMatches(request, env, url) {
+  if (!env.UPLOAD_KEY) return true;
+  const enc = new TextEncoder();
+  const given = enc.encode(request.headers.get("x-upload-key") || url.searchParams.get("k") || "");
+  const want = enc.encode(env.UPLOAD_KEY);
+  if (given.byteLength !== want.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(given, want);
+}
+
+// Multipart calls may only touch objects this app created
+function ownKey(key) {
+  return typeof key === "string" && key.startsWith("uploads/") && !key.includes("..");
+}
+
+async function ownPhoto(env, id, guest) {
+  const photo = await env.DB.prepare("SELECT id, guest_id, key, thumb_key FROM photos WHERE id = ?")
+    .bind(id)
+    .first();
+  if (!photo) throw new HttpError(404, "Photo not found");
+  if (photo.guest_id !== guest.id) throw new HttpError(403, "You can only change your own photos");
+  return photo;
+}
+
+// { [photoId]: { [emoji]: { count, mine } } }
+async function reactionsFor(env, ids, guestId) {
+  const out = {};
+  if (!ids.length) return out;
+  const marks = ids.map(() => "?").join(",");
+  const { results } = await env.DB.prepare(
+    `SELECT photo_id, emoji, COUNT(*) AS count, SUM(guest_id = ?) AS mine
+     FROM reactions WHERE photo_id IN (${marks}) GROUP BY photo_id, emoji`,
+  )
+    .bind(guestId || "", ...ids)
+    .all();
+  for (const r of results) {
+    (out[r.photo_id] ??= {})[r.emoji] = { count: r.count, mine: !!r.mine };
+  }
+  return out;
+}
+
+async function serveObject(request, env, key, url) {
+  const obj = await env.BUCKET.get(key, { range: request.headers, onlyIf: request.headers });
+  if (!obj) return json({ error: "Not found" }, 404);
+
+  const h = new Headers();
+  obj.writeHttpMetadata(h);
+  h.set("etag", obj.httpEtag);
+  h.set("accept-ranges", "bytes");
+  h.set("cache-control", "private, max-age=31536000, immutable");
+  if (url.searchParams.get("download") === "1") {
+    const name = obj.customMetadata?.originalName || key.split("/").pop();
+    h.set("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+  }
+
+  if (!("body" in obj)) return new Response(null, { status: 304, headers: h });
+
+  if (request.headers.has("range") && obj.range) {
+    let { offset, length, suffix } = obj.range;
+    if (suffix !== undefined) {
+      offset = obj.size - suffix;
+      length = suffix;
+    }
+    offset ??= 0;
+    length ??= obj.size - offset;
+    h.set("content-range", `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+    h.set("content-length", String(length));
+    return new Response(request.method === "HEAD" ? null : obj.body, { status: 206, headers: h });
+  }
+  h.set("content-length", String(obj.size));
+  return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
+}
+
+function fileMeta(request) {
+  return {
+    name: decodeURIComponent(request.headers.get("x-file-name") || "file"),
+    type: request.headers.get("content-type") || "",
+    size: parseInt(request.headers.get("content-length") || "0", 10),
+  };
+}
+
+function validate(type, size) {
+  if (!ALLOWED.test(type || "")) return "Only photos are allowed";
+  if (size > MAX_FILE_BYTES) return "File is too large (max 2 GB)";
+  return null;
+}
+
+// "Nguyễn Văn Đức" -> "Nguyen-Van-Duc" (safe for file names, keeps it readable)
+function slug(text, max) {
+  return (text || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "") // strip accents
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/[^\w.\-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, max);
+}
+
+// uploads/<Name>/<Name>_<YYYY-MM-DD_HHMMSS>_<id>_<original name>
+// e.g. uploads/Minh-Tran/Minh-Tran_2026-12-20_153012_a1b2_IMG_1234.jpg
+function makeKey(name, uploader) {
+  const who = slug(uploader, 40) || "No-name";
+  const d = new Date().toISOString(); // UTC, e.g. 2026-12-20T15:30:12.345Z
+  const stamp = d.slice(0, 10) + "_" + d.slice(11, 19).replace(/:/g, "");
+  const file = slug(name, 80) || "file";
+  return `uploads/${who}/${who}_${stamp}_${crypto.randomUUID().slice(0, 4)}_${file}`;
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
