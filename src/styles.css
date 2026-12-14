@@ -1,3 +1,20 @@
+/* Tailwind: theme tokens + utility classes. Preflight (Tailwind's reset) is left out so the styles below keep working. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Palette and fonts as Tailwind tokens: bg-wine, text-gold, border-ivory-deep, font-display ... */
+@theme static {
+  --color-wine: #5c1a1a;
+  --color-wine-deep: #3a0e10;
+  --color-wine-light: #7a2323;
+  --color-gold: #c9a25a;
+  --color-gold-light: #e6cf9c;
+  --color-ivory: #fbf7f0;
+  --color-ivory-deep: #f3e9da;
+  --color-ink: #3b2622;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+
 /* Palette: wine + gold on ivory */
 :root { --wine:#5c1a1a; --wine-deep:#3a0e10; --wine-light:#7a2323; --gold:#c9a25a; --gold-light:#e6cf9c;
   --ivory:#fbf7f0; --ivory-deep:#f3e9da; --ink:#3b2622;
@@ -6,15 +23,16 @@
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
 main { max-width: 520px; margin: 0 auto; padding: 32px 18px 60px; }
-h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 1.7rem; font-weight:600;
+h1 { font-family:var(--font-display); font-size: 2.2rem; font-weight:700; line-height:1.15;
   color:var(--wine); text-align:center; margin: 0 0 6px; }
-p.sub { text-align:center; color:var(--muted); margin: 0 0 24px; }
+p.sub { font-family:var(--font-display); font-size:1.2rem; text-align:center; color:var(--muted); margin: 0 0 24px; }
+h2, .btn, .ch-title, .viewer-caption, .pcard-challenge, .who b, .rank, .pts { font-family:var(--font-display); }
 .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:var(--shadow); }
 label.name { display:block; font-size:.9rem; color:var(--muted); margin-bottom:6px; }
 input[type=text] { width:100%; padding:12px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; font-size:1rem; margin-bottom:16px; }
 .btns { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:22px 10px;
-       border-radius:14px; border:2px solid var(--accent); color:var(--accent); background:var(--ivory); font-size:1rem; font-weight:600; cursor:pointer; text-align:center; }
+       border-radius:14px; border:2px solid var(--accent); color:var(--accent); background:var(--ivory); font-size:1.2rem; font-weight:700; cursor:pointer; text-align:center; }
 .btn.primary { background:var(--wine); border-color:var(--wine); color:var(--ivory); }
 .btn.row { flex-direction:row; margin-top:12px; }
 .btn svg { width:30px; height:30px; }
@@ -68,7 +86,7 @@ main.with-tabs { padding-bottom:110px; }
 .pcard-points { position:absolute; left:8px; bottom:8px; background:var(--gold-light); color:var(--wine-deep); font-weight:700; font-size:.8rem;
   border-radius:999px; padding:3px 9px; box-shadow:0 1px 4px rgba(0,0,0,.2); }
 .pcard-body { padding:10px 10px 10px 12px; display:flex; flex-direction:column; gap:6px; flex:1; justify-content:flex-end; }
-.pcard-challenge { margin:0; color:var(--wine-light); font-weight:600; font-size:.85rem; line-height:1.3;
+.pcard-challenge { margin:0; color:var(--wine-light); font-weight:700; font-size:1.02rem; line-height:1.2;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .pcard-foot { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
 .pcard-who { display:flex; align-items:flex-start; gap:4px; min-width:0; max-width:100%; color:var(--muted); font-size:.85rem; }
@@ -90,7 +108,7 @@ span.pcard-react { cursor:default; }
   box-shadow:var(--shadow); transition:background .15s, border-color .15s, color .15s; }
 .ch-emoji { flex:none; display:grid; place-items:center; width:54px; height:54px; border-radius:14px; font-size:1.8rem;
   background:var(--wine-light); }
-.ch-title { flex:1; min-width:0; font-weight:700; font-size:1.02rem; line-height:1.3; }
+.ch-title { flex:1; min-width:0; font-weight:700; font-size:1.25rem; line-height:1.2; }
 .ch-points { position:absolute; top:-9px; right:12px; background:var(--gold); color:var(--wine-deep); font-weight:700; font-size:.75rem;
   border-radius:999px; padding:3px 9px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
 .ch-check { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:2px solid var(--gold-light); color:transparent; }
@@ -118,7 +136,7 @@ span.pcard-react { cursor:default; }
 .nav svg { width:36px; height:36px; }
 .nav.prev { left:4px; } .nav.next { right:4px; }
 .viewer-bottom { padding:20px 16px calc(20px + env(safe-area-inset-bottom)); }
-.viewer-caption { display:flex; justify-content:center; gap:14px; margin:0 0 20px; font-size:1.05rem; }
+.viewer-caption { display:flex; justify-content:center; gap:14px; margin:0 0 20px; font-size:1.35rem; font-weight:600; }
 .viewer-actions { display:flex; justify-content:center; margin-top:14px; font-size:.95rem; }
 
 /* ---------- reactions ---------- */
@@ -133,14 +151,14 @@ span.pcard-react { cursor:default; }
 .board li { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px;
             box-shadow:var(--shadow); }
 .board li.me { border-color:var(--gold); outline:1px solid var(--gold); }
-.rank { width:30px; text-align:center; font-size:1.2rem; font-weight:700; color:var(--gold); }
+.rank { width:30px; text-align:center; font-size:1.5rem; font-weight:700; color:var(--gold); }
 .who { flex:1; min-width:0; display:flex; flex-direction:column; }
-.who b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.who b { font-size:1.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .who small { color:var(--muted); font-size:.78rem; margin-top:2px; }
-.pts { font-weight:700; color:var(--wine); font-size:1.1rem; }
+.pts { font-weight:700; color:var(--wine); font-size:1.4rem; }
 
 /* ---------- admin ---------- */
-main.admin h2 { font-size:1.1rem; margin:24px 0 8px; color:var(--wine); }
+main.admin h2 { font-size:1.4rem; margin:24px 0 8px; color:var(--wine); }
 .gallery-head h2 { margin:0; color:var(--ink); }
 .admin-head { display:flex; justify-content:space-between; align-items:center; }
 .admin-head h1 { text-align:left; margin:0; }
