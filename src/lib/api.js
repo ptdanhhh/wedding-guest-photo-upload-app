@@ -41,9 +41,15 @@ export function setAdminKey(key) {
   } catch {}
 }
 
+// The admin key is only sent from the /admin page. On the guest pages an admin's
+// device behaves like any other guest: Delete only shows on their own photos.
+function onAdminPage() {
+  return location.pathname.replace(/\/+$/, "") === "/admin";
+}
+
 export function authHeaders(extra = {}) {
   const h = { "x-guest-id": guestId(), ...extra };
-  const admin = getAdminKey();
+  const admin = onAdminPage() && getAdminKey();
   if (admin) h["x-admin-key"] = admin;
   return h;
 }

@@ -8,7 +8,7 @@ import Gallery from "./components/Gallery.jsx";
 import Leaderboard from "./components/Leaderboard.jsx";
 import Admin from "./components/Admin.jsx";
 import LangSwitch from "./components/LangSwitch.jsx";
-import { useT } from "./lib/i18n.js";
+import { useT, IS_ADMIN_PAGE } from "./lib/i18n.js";
 
 const DEFAULT_TITLE = "Share your photos";
 const DEFAULT_EMOJIS = ["❤️", "😂", "😍", "🎉"];
@@ -19,10 +19,11 @@ function tabFromHash() {
 }
 
 export default function App() {
+  if (IS_ADMIN_PAGE) return <Admin />; // always English, no language switch
   return (
     <>
       <LangSwitch />
-      {location.pathname.replace(/\/+$/, "") === "/admin" ? <Admin /> : <GuestApp />}
+      <GuestApp />
     </>
   );
 }

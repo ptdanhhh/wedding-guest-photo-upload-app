@@ -181,7 +181,11 @@ const ERRORS_VI = {
 };
 
 // ---- current language (shared by all components) ----
+// The /admin page is always English (and has no switch); the guest pages use the saved choice.
+export const IS_ADMIN_PAGE = location.pathname.replace(/\/+$/, "") === "/admin";
+
 let lang = (() => {
+  if (IS_ADMIN_PAGE) return "en";
   try {
     const saved = localStorage.getItem(STORE_KEY);
     return LANGS.includes(saved) ? saved : "vi";
@@ -193,7 +197,7 @@ document.documentElement.lang = lang;
 const listeners = new Set();
 
 export function setLang(next) {
-  if (!LANGS.includes(next) || next === lang) return;
+  if (IS_ADMIN_PAGE || !LANGS.includes(next) || next === lang) return;
   lang = next;
   document.documentElement.lang = lang;
   try {
