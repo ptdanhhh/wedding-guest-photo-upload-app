@@ -11,7 +11,7 @@ function timeAgo(ms) {
   return new Date(ms).toLocaleDateString();
 }
 
-// Full-screen viewer: swipe / arrow keys to move, react, download, delete own.
+// Full-screen viewer: swipe / arrow keys to move, react, download, delete (own, or any as admin).
 export default function Viewer({ photos, index, emojis, onIndex, onClose, onReact, onDelete }) {
   const photo = photos[index];
   const touch = useRef(null);
@@ -97,7 +97,7 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
           <a className="link light" href={mediaUrl(photo.id, { download: true })}>
             Download
           </a>
-          {photo.mine && (
+          {photo.canDelete && (
             <button className="link danger" onClick={del} disabled={deleting}>
               {deleting ? "Deleting…" : "Delete"}
             </button>

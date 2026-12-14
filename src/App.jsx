@@ -6,6 +6,7 @@ import TabBar, { TABS } from "./components/TabBar.jsx";
 import UploadPage from "./components/UploadPage.jsx";
 import Gallery from "./components/Gallery.jsx";
 import Leaderboard from "./components/Leaderboard.jsx";
+import Admin from "./components/Admin.jsx";
 
 const DEFAULT_TITLE = "Share your photos";
 const DEFAULT_EMOJIS = ["❤️", "😂", "😍", "🎉"];
@@ -16,6 +17,11 @@ function tabFromHash() {
 }
 
 export default function App() {
+  if (location.pathname.replace(/\/+$/, "") === "/admin") return <Admin />;
+  return <GuestApp />;
+}
+
+function GuestApp() {
   const [config, setConfig] = useState({ title: DEFAULT_TITLE, emojis: DEFAULT_EMOJIS, points: null });
   const [guest, setGuest] = useState(loadGuest);
   const [tab, setTabState] = useState(tabFromHash);

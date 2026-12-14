@@ -92,3 +92,12 @@ main.with-tabs { padding-bottom:110px; }
 .who b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .who small { color:var(--muted); font-size:.78rem; margin-top:2px; }
 .pts { font-weight:700; color:var(--accent); font-size:1.1rem; }
+
+/* ---------- admin ---------- */
+main.admin h2 { font-size:1.1rem; margin:24px 0 8px; }
+.gallery-head h2 { margin:0; color:var(--ink); }
+.admin-head { display:flex; justify-content:space-between; align-items:center; }
+.admin-head h1 { text-align:left; margin:0; }
+input[type=password] { width:100%; padding:12px; border:1px solid #ddd; border-radius:10px; font-size:1rem; margin-bottom:16px; }
+.admin-actions { display:flex; gap:14px; font-size:.9rem; }
+.link.danger-dark { color:var(--err); }

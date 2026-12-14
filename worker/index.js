@@ -3,6 +3,8 @@
 // The React UI is built by Vite and served as static assets (see wrangler.toml).
 //
 // The app is open to anyone with the URL. Routes that act as a guest need header x-guest-id.
+// Admin routes need header x-admin-key matching the ADMIN_KEY secret
+// (`wrangler secret put ADMIN_KEY`). Without that secret, admin is switched off.
 //
 //   GET    /api/config                -> { title, emojis, points }
 //   POST   /api/guest                 -> create guest { name } -> { id, name }
@@ -19,6 +21,13 @@
 //   DELETE /api/photos/:id            -> delete own photo
 //   GET    /api/leaderboard           -> ranked guests
 //   GET    /api/media/:id[?thumb=1]   -> the file itself (supports video seeking)
+//
+//   Admin (x-admin-key):
+//   GET    /api/admin/check           -> { ok: true } if the key is right
+//   GET    /api/admin/guests          -> all guests with photo/video counts
+//   PUT    /api/admin/guests/:id      -> rename { name }
+//   DELETE /api/admin/guests/:id      -> delete guest + all their photos and reactions
+//   DELETE /api/photos/:id            -> admins may delete any photo
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
 const MAX_THUMB_BYTES = 600 * 1024;
@@ -228,6 +237,7 @@ async function api(request, env, url) {
   // ---- gallery ----
   if (p === "/api/photos" && m === "GET") {
     const guest = await currentGuest(request, env);
+    const admin = isAdmin(request, env);
     const mine = url.searchParams.get("mine") === "1";
     if (mine && !guest) throw new HttpError(401, "Please enter your name again");
 
@@ -256,6 +266,7 @@ async function api(request, env, url) {
         createdAt: r.created_at,
         hasThumb: !!r.thumb_key,
         mine: !!guest && r.guest_id === guest.id, // guest ids are never sent to other guests
+        canDelete: admin || (!!guest && r.guest_id === guest.id),
         reactions: reactions[r.id] || {},
       })),
       cursor: results.length > PAGE_SIZE ? `${last.created_at}_${last.id}` : null,
@@ -299,14 +310,66 @@ async function api(request, env, url) {
   }
 
   if ((match = p.match(/^\/api\/photos\/([\w-]+)$/)) && m === "DELETE") {
-    const guest = await requireGuest(request, env);
-    const photo = await ownPhoto(env, match[1], guest);
-    await env.BUCKET.delete([photo.key, photo.thumb_key].filter(Boolean));
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM reactions WHERE photo_id = ?").bind(photo.id),
-      env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(photo.id),
-    ]);
+    let photo;
+    if (isAdmin(request, env)) {
+      photo = await env.DB.prepare("SELECT id, key, thumb_key FROM photos WHERE id = ?").bind(match[1]).first();
+      if (!photo) throw new HttpError(404, "Photo not found");
+    } else {
+      photo = await ownPhoto(env, match[1], await requireGuest(request, env));
+    }
+    await deletePhotos(env, [photo]);
     return json({ ok: true });
+  }
+
+  // ---- admin ----
+  if (p.startsWith("/api/admin/")) {
+    if (!isAdmin(request, env)) throw new HttpError(403, "Wrong admin key");
+
+    if (p === "/api/admin/check" && m === "GET") return json({ ok: true });
+
+    if (p === "/api/admin/guests" && m === "GET") {
+      const { results } = await env.DB.prepare(
+        `SELECT g.id, g.name, g.created_at,
+           (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'photo') AS photos,
+           (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'video') AS videos
+         FROM guests g ORDER BY g.created_at DESC`,
+      ).all();
+      return json({
+        guests: results.map((r) => ({
+          id: r.id,
+          name: r.name,
+          createdAt: r.created_at,
+          photos: r.photos,
+          videos: r.videos,
+        })),
+      });
+    }
+
+    if ((match = p.match(/^\/api\/admin\/guests\/([\w-]+)$/))) {
+      const g = await env.DB.prepare("SELECT id, name FROM guests WHERE id = ?").bind(match[1]).first();
+      if (!g) throw new HttpError(404, "Guest not found");
+
+      if (m === "PUT") {
+        const { name } = await request.json();
+        g.name = cleanName(name);
+        await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?").bind(g.name, g.id).run();
+        return json(g);
+      }
+
+      if (m === "DELETE") {
+        const { results: photos } = await env.DB.prepare(
+          "SELECT id, key, thumb_key FROM photos WHERE guest_id = ?",
+        )
+          .bind(g.id)
+          .all();
+        await deletePhotos(env, photos);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM reactions WHERE guest_id = ?").bind(g.id),
+          env.DB.prepare("DELETE FROM guests WHERE id = ?").bind(g.id),
+        ]);
+        return json({ ok: true, deletedPhotos: photos.length });
+      }
+    }
   }
 
   // ---- leaderboard ----
@@ -350,6 +413,28 @@ async function api(request, env, url) {
 }
 
 // ---------- helpers ----------
+
+// Admin = header x-admin-key matches the ADMIN_KEY secret. No secret -> nobody is admin.
+// Compared in constant time so the key can't be guessed by timing responses.
+function isAdmin(request, env) {
+  if (!env.ADMIN_KEY) return false;
+  const enc = new TextEncoder();
+  const given = enc.encode(request.headers.get("x-admin-key") || "");
+  const want = enc.encode(env.ADMIN_KEY);
+  if (given.byteLength !== want.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(given, want);
+}
+
+// Removes files from R2 and rows from D1 (with their reactions)
+async function deletePhotos(env, photos) {
+  const keys = photos.flatMap((ph) => [ph.key, ph.thumb_key]).filter(Boolean);
+  for (let i = 0; i < keys.length; i += 1000) await env.BUCKET.delete(keys.slice(i, i + 1000));
+  const stmts = photos.flatMap((ph) => [
+    env.DB.prepare("DELETE FROM reactions WHERE photo_id = ?").bind(ph.id),
+    env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(ph.id),
+  ]);
+  for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+}
 
 // Multipart calls may only touch objects this app created
 function ownKey(key) {

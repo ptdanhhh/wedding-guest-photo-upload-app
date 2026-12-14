@@ -36,6 +36,21 @@ Cloudflare dashboard → Workers & Pages → wedding-photo-upload-app → Settin
 
 The app is open to anyone who has the URL: guests just open the domain (or scan a QR code of it).
 
+## Admin
+
+Set an admin key once (pick a long random value and keep it private):
+
+```bash
+pnpm wrangler secret put ADMIN_KEY
+```
+
+Then open `https://<your-domain>/admin` and log in with that key. There you can:
+- rename or delete guests (deleting a guest also deletes all their photos and reactions)
+- open any photo and delete it
+
+The key is remembered on that device until you tap **Log out**. Without an `ADMIN_KEY` secret, admin is switched off.
+To test locally, put `ADMIN_KEY=yourkey` in a `.dev.vars` file.
+
 ## Getting the files out
 
 - Dashboard: R2 → your bucket → `uploads/`

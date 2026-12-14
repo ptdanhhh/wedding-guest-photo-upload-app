@@ -23,8 +23,29 @@ export function guestId() {
   return loadGuest()?.id || "";
 }
 
+// ---- admin key (only on the device where you logged in at /admin) ----
+const ADMIN_KEY = "adminKey";
+
+export function getAdminKey() {
+  try {
+    return localStorage.getItem(ADMIN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAdminKey(key) {
+  try {
+    if (key) localStorage.setItem(ADMIN_KEY, key);
+    else localStorage.removeItem(ADMIN_KEY);
+  } catch {}
+}
+
 export function authHeaders(extra = {}) {
-  return { "x-guest-id": guestId(), ...extra };
+  const h = { "x-guest-id": guestId(), ...extra };
+  const admin = getAdminKey();
+  if (admin) h["x-admin-key"] = admin;
+  return h;
 }
 
 export class ApiError extends Error {
