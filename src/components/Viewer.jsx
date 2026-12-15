@@ -65,13 +65,18 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
         if (dx < -50) next();
       }}
     >
-      {/* Photo in a rounded frame; close and arrows sit on top of it */}
+      {/* Photo at its own shape inside a fixed invisible area; close and arrows stay at that area's edges */}
       <div className="viewer-media">
         <div className="viewer-frame">
           {photo.kind === "video" ? (
             <video key={photo.id} src={mediaUrl(photo.id)} controls playsInline autoPlay />
           ) : (
-            <ViewerImage key={photo.id} photo={photo} alt={t("photoBy", { name: photo.name })} />
+            <ViewerImage
+              key={photo.id}
+              photo={photo}
+              message={photo.challenge?.startsWith("custom:") ? photo.challenge.slice(7) : null}
+              alt={t("photoBy", { name: photo.name })}
+            />
           )}
           {index > 0 && (
             <button className="nav prev" onClick={prev} aria-label={t("previous")}>
@@ -110,23 +115,38 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
 }
 
 /**
- * Shows the small gallery preview at once (already loaded on the phone), scaled up to the frame,
- * and fades the full photo in on top when it has downloaded.
+ * Shows the photo at its own shape, as big as fits: the small gallery preview (already on the phone)
+ * appears at once, scaled up, and the full photo fades in on top when it has downloaded.
+ * The guest's message, if any, sits on the photo near the bottom.
  */
-function ViewerImage({ photo, alt }) {
+function ViewerImage({ photo, message, alt }) {
   const [ready, setReady] = useState(false);
+  const [ar, setAr] = useState(null); // width / height, from whichever image loads first
   const full = mediaUrl(photo.id);
-  if (!photo.hasThumb) return <img src={full} alt={alt} />;
+  const size = (e) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+    if (w && h) setAr((cur) => cur ?? w / h);
+  };
   return (
-    <>
-      <img src={mediaUrl(photo.id, { thumb: true })} alt={alt} />
-      <img
-        src={full}
-        alt=""
-        aria-hidden="true"
-        className={"viewer-full" + (ready ? " ready" : "")}
-        onLoad={() => setReady(true)}
-      />
-    </>
+    <div className={"viewer-pic" + (ar ? " sized" : "")} style={{ "--ar": ar ?? 3 / 4 }}>
+      {photo.hasThumb ? (
+        <>
+          <img src={mediaUrl(photo.id, { thumb: true })} alt={alt} onLoad={size} />
+          <img
+            src={full}
+            alt=""
+            aria-hidden="true"
+            className={"viewer-full" + (ready ? " ready" : "")}
+            onLoad={(e) => {
+              size(e);
+              setReady(true);
+            }}
+          />
+        </>
+      ) : (
+        <img src={full} alt={alt} onLoad={size} />
+      )}
+      {message && <p className="viewer-msg">{message}</p>}
+    </div>
   );
 }
