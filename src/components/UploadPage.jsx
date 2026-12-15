@@ -4,7 +4,7 @@ import UploadRow from "./UploadRow.jsx";
 import { CameraIcon, GalleryIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
-export default function UploadPage({ guest, points, challenges = [], queue, onRename }) {
+export default function UploadPage({ guest, points, challenges = [], queue }) {
   const { items, addFiles, retry, busy } = queue;
   const done = items.filter((it) => it.state === "done").length;
   const { t, lang } = useT();
@@ -14,10 +14,8 @@ export default function UploadPage({ guest, points, challenges = [], queue, onRe
   return (
     <>
       <p className="sub">
-        {t("hi")} <b>{guest.name}</b>!{" "}
-        <button className="link" onClick={onRename}>
-          {t("notYou")}
-        </button>
+        {/* No sign-out: once signed in, a phone stays this guest */}
+        {t("hi")} <b>{guest.name}</b>!
       </p>
 
       <div className="card">

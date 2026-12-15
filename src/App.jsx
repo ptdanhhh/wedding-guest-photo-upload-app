@@ -111,17 +111,12 @@ function GuestApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const register = async (name) => {
-    const g = await api("/api/guest", { method: "POST", body: { name } });
+  // existing=true: the guest confirmed a name that's already in use is theirs
+  const register = async (name, existing = false) => {
+    const g = await api("/api/guest", { method: "POST", body: { name, existing } });
     saveGuest(g);
     setGuest(g);
     setTab("upload");
-  };
-
-  const signOut = () => {
-    if (uploading && !confirm(t("switchPersonConfirm"))) return;
-    saveGuest(null);
-    setGuest(null);
   };
 
   if (!guest) return <Welcome title={title} onDone={register} />;
@@ -138,7 +133,6 @@ function GuestApp() {
               points={config.points}
               challenges={config.challenges}
               queue={queue}
-              onRename={signOut}
             />
           </section>
         )}
