@@ -7,9 +7,8 @@
 // (`wrangler secret put ADMIN_KEY`). Without that secret, admin is switched off.
 //
 //   GET    /api/config                -> { title, emojis, points, challenges }
-//   POST   /api/guest                 -> sign in by name { name, existing? } -> { id, name, returning }
-//                                        (names are unique: a name in use gives 409 unless existing:true,
-//                                        which signs in as that guest)
+//   POST   /api/guest                 -> sign in by name { name } -> { id, name, returning }
+//                                        (names are unique: an existing name signs in as that guest)
 //   GET    /api/guest                 -> current guest { id, name }
 //   PUT    /api/guest                 -> rename { name }
 //   PUT    /api/upload                -> small file (single request) -> { id }
@@ -239,11 +238,10 @@ async function api(request, env, url, ctx) {
 
   // ---- guests ----
   if (p === "/api/guest" && m === "POST") {
-    const { name, existing: confirmed } = await request.json();
+    const { name } = await request.json();
     const clean = cleanName(name);
-    // Name already used: tell the guest first; once they confirm it's them, sign in as that guest
+    // Name already used: sign in as that guest (e.g. on a new phone, or after "Not you?")
     const existing = await guestByName(env, clean);
-    if (existing && !confirmed) return json({ error: "That name is already in use" }, 409);
     if (existing) return json({ ...existing, returning: true });
     const guest = { id: crypto.randomUUID(), name: clean };
     await env.DB.prepare(

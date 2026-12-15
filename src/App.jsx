@@ -111,9 +111,8 @@ function GuestApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // existing=true: the guest confirmed a name that's already in use is theirs
-  const register = async (name, existing = false) => {
-    const g = await api("/api/guest", { method: "POST", body: { name, existing } });
+  const register = async (name) => {
+    const g = await api("/api/guest", { method: "POST", body: { name } });
     saveGuest(g);
     setGuest(g);
     setTab("upload");
