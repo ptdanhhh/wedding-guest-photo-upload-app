@@ -15,7 +15,11 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
   const [pending, setPending] = useState([]);
   // Tapping the chosen card again closes it (and hides the photo buttons)
   const pick = (id) => setChallenge((cur) => (cur === id ? null : id));
-  const stage = (files) => setPending((cur) => [...cur, ...Array.from(files)]);
+  const stage = (files) => {
+    // Copy now: the picker clears its file list right after this call, before React runs the update
+    const picked = Array.from(files);
+    setPending((cur) => [...cur, ...picked]);
+  };
   const unstage = (i) => setPending((cur) => cur.filter((_, j) => j !== i));
   const send = () => {
     if (!pending.length) return;
