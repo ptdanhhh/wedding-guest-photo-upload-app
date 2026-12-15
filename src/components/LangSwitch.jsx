@@ -5,7 +5,7 @@ export default function LangSwitch() {
   const { t, lang, setLang } = useT();
   return (
     <button className="lang-switch" onClick={() => setLang(lang === "vi" ? "en" : "vi")}>
-      {lang === "vi" ? "🇬🇧" : "🇻🇳"} {t("switchTo")}
+      {lang === "vi" ? "🇺🇸" : "🇻🇳"} {t("switchTo")}
     </button>
   );
 }
