@@ -38,9 +38,6 @@ const STRINGS = {
     customChallenge: "Chụp một tấm ảnh",
     customPlaceholder: "Nhập lời nhắn của bạn…",
     send: "Gửi",
-    switchCamera: "Đổi máy ảnh trước/sau",
-    cameraFailed: "Không mở được máy ảnh ở đây. Hãy cho phép truy cập máy ảnh, hoặc dùng máy ảnh của điện thoại.",
-    usePhoneCamera: "Dùng máy ảnh điện thoại",
     removePhoto: "Bỏ ảnh này",
     pointsBadge: "{n} điểm",
 
@@ -131,9 +128,6 @@ const STRINGS = {
     customChallenge: "Take a photo",
     customPlaceholder: "Type your message…",
     send: "Send",
-    switchCamera: "Switch front/back camera",
-    cameraFailed: "Can't open the camera here. Allow camera access, or use your phone's camera instead.",
-    usePhoneCamera: "Use phone camera",
     removePhoto: "Remove this photo",
     pointsBadge: "{n} points",
 

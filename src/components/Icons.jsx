@@ -84,12 +84,3 @@ export const SendIcon = () => (
     <polygon points="22 2 15 22 11 13 2 9 22 2" />
   </svg>
 );
-
-export const FlipIcon = () => (
-  <svg {...base} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
-    <polyline points="4 3 4 8 9 8" />
-    <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
-    <polyline points="20 21 20 16 15 16" />
-  </svg>
-);

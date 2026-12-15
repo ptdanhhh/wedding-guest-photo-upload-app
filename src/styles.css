@@ -202,30 +202,3 @@ input[type=password] { width:100%; padding:12px; border:1px solid var(--line); b
 .lang-switch { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:10; border:1px solid var(--gold-light); background:var(--card);
   color:var(--wine); border-radius:999px; padding:6px 12px; font-size:.85rem; font-weight:600; cursor:pointer; box-shadow:var(--shadow); }
 main { padding-top:56px; }
-
-/* ---------- live camera ---------- */
-.cam { position:fixed; inset:0; z-index:30; background:#151112; color:#fff; display:flex; flex-direction:column;
-  padding:calc(10px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
-.cam-top { display:flex; justify-content:flex-start; }
-.cam-round { display:grid; place-items:center; width:52px; height:52px; padding:0; border:none; border-radius:50%;
-  background:rgba(255,255,255,.12); color:#fff; cursor:pointer; }
-.cam-round svg { width:26px; height:26px; }
-.cam-round:disabled { opacity:.35; cursor:default; }
-/* preview: rounded 3:4, as big as fits */
-.cam-stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; container-type:size; padding:12px 0; }
-.cam-frame { position:relative; width:min(100cqw, calc(100cqh * 3 / 4)); aspect-ratio:3 / 4; border-radius:36px; overflow:hidden;
-  background:#2a2223; }
-.cam-frame video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
-.cam-frame video.mirror { transform:scaleX(-1); }
-.cam-flash { position:absolute; inset:0; background:#fff; opacity:.8; animation:cam-flash .18s ease-out forwards; }
-@keyframes cam-flash { to { opacity:0; } }
-.cam-failed { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
-  padding:24px; text-align:center; line-height:1.4; }
-.cam-failed p { margin:0; }
-/* bottom row: gallery · shutter · switch */
-.cam-controls { display:flex; align-items:center; justify-content:space-around; padding-top:8px; }
-.cam-side { width:56px; height:56px; }
-.cam-shutter { width:84px; height:84px; padding:0; border-radius:50%; background:#fff; border:6px solid #151112;
-  box-shadow:0 0 0 4px var(--gold); cursor:pointer; transition:transform .1s; }
-.cam-shutter:active { transform:scale(.92); }
-.cam-shutter:disabled { opacity:.5; cursor:default; }
