@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, loadGuest, saveGuest, ApiError } from "./lib/api.js";
 import { useUploadQueue } from "./hooks/useUploadQueue.js";
 import Welcome from "./components/Welcome.jsx";
@@ -12,6 +12,16 @@ import { useT, IS_ADMIN_PAGE } from "./lib/i18n.js";
 
 const DEFAULT_TITLE = "Share your photos";
 const DEFAULT_EMOJIS = ["❤️", "😂"]; // shown until /api/config answers; keep in sync with worker EMOJIS
+
+// Last config from the server, kept on the phone so challenges and emojis show instantly next visit
+const CONFIG_KEY = "config-v1";
+function savedConfig() {
+  try {
+    return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
 
 function tabFromHash() {
   const t = location.hash.slice(1);
@@ -29,7 +39,13 @@ export default function App() {
 }
 
 function GuestApp() {
-  const [config, setConfig] = useState({ title: DEFAULT_TITLE, emojis: DEFAULT_EMOJIS, points: null, challenges: [] });
+  const [config, setConfig] = useState(() => ({
+    title: DEFAULT_TITLE,
+    emojis: DEFAULT_EMOJIS,
+    points: null,
+    challenges: [],
+    ...savedConfig(),
+  }));
   const [guest, setGuest] = useState(loadGuest);
   const [tab, setTabState] = useState(tabFromHash);
   const [version, setVersion] = useState(0); // bumped after uploads -> refetch lists
@@ -41,18 +57,32 @@ function GuestApp() {
   const title = config.title === DEFAULT_TITLE ? t("title") : config.title;
   const uploading = queue.items.filter((it) => it.state !== "done" && it.state !== "error").length;
 
+  // Tabs stay mounted once opened (hidden when not shown), so lists and loaded pages survive
+  // switching. Each tab also keeps its own scroll position.
+  const [opened, setOpened] = useState(() => new Set([tab]));
+  const scrollByTab = useRef({});
   const setTab = (t) => {
+    scrollByTab.current[tab] = window.scrollY;
+    setOpened((s) => (s.has(t) ? s : new Set(s).add(t)));
     setTabState(t);
     history.replaceState(null, "", location.pathname + location.search + "#" + t);
-    window.scrollTo(0, 0);
   };
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrollByTab.current[tab] || 0);
+  }, [tab]);
 
   // Config
   useEffect(() => {
     fetch("/api/config")
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
-        if (cfg) setConfig((c) => ({ ...c, ...cfg }));
+        if (!cfg) return;
+        setConfig((c) => ({ ...c, ...cfg }));
+        try {
+          localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+        } catch {
+          // storage full or blocked: just skip saving
+        }
       })
       .catch(() => {});
   }, []);
@@ -101,34 +131,46 @@ function GuestApp() {
       <main className="with-tabs">
         <h1>{title}</h1>
 
-        {tab === "upload" && (
-          <UploadPage
-            guest={guest}
-            points={config.points}
-            challenges={config.challenges}
-            queue={queue}
-            onRename={signOut}
-          />
+        {opened.has("upload") && (
+          <section hidden={tab !== "upload"}>
+            <UploadPage
+              guest={guest}
+              points={config.points}
+              challenges={config.challenges}
+              queue={queue}
+              onRename={signOut}
+            />
+          </section>
         )}
-        {tab === "gallery" && (
-          <Gallery
-            emojis={config.emojis}
-            challenges={config.challenges}
-            points={config.points}
-            reload={version}
-            emptyText={t("galleryEmpty")}
-          />
+        {opened.has("gallery") && (
+          <section hidden={tab !== "gallery"}>
+            <Gallery
+              active={tab === "gallery"}
+              emojis={config.emojis}
+              challenges={config.challenges}
+              points={config.points}
+              reload={version}
+              emptyText={t("galleryEmpty")}
+            />
+          </section>
         )}
-        {tab === "leaderboard" && <Leaderboard reload={version} />}
-        {tab === "mine" && (
-          <Gallery
-            mine
-            emojis={config.emojis}
-            challenges={config.challenges}
-            points={config.points}
-            reload={version}
-            emptyText={t("mineEmpty")}
-          />
+        {opened.has("leaderboard") && (
+          <section hidden={tab !== "leaderboard"}>
+            <Leaderboard active={tab === "leaderboard"} reload={version} />
+          </section>
+        )}
+        {opened.has("mine") && (
+          <section hidden={tab !== "mine"}>
+            <Gallery
+              mine
+              active={tab === "mine"}
+              emojis={config.emojis}
+              challenges={config.challenges}
+              points={config.points}
+              reload={version}
+              emptyText={t("mineEmpty")}
+            />
+          </section>
         )}
       </main>
       <TabBar tab={tab} onChange={setTab} uploading={uploading} />

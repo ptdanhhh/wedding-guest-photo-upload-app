@@ -9,6 +9,7 @@ import { useT } from "../lib/i18n.js";
 // reactable=false (admin page): the reaction pill only shows counts.
 export default function Gallery({
   mine = false,
+  active = true,
   emojis,
   challenges = [],
   points,
@@ -19,6 +20,7 @@ export default function Gallery({
   const { photos, loading, error, hasMore, refresh, loadMore, react, remove } = usePhotos({
     mine,
     reload,
+    active,
   });
   // Track the open photo by id, so new uploads arriving in the list don't shift it
   const [openId, setOpenId] = useState(null);

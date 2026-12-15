@@ -55,7 +55,7 @@ const PAGE_SIZE = 30;
 const POINTS = { photo: 0, video: 20, reaction: 2, challenge: 10 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/api/config") {
@@ -70,7 +70,7 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       try {
         await ensureSchema(env);
-        return await api(request, env, url);
+        return await api(request, env, url, ctx);
       } catch (err) {
         if (err instanceof HttpError)
           return json({ error: err.message }, err.status);
@@ -179,7 +179,7 @@ async function recordPhoto(env, guest, obj) {
 
 // ---------- routes ----------
 
-async function api(request, env, url) {
+async function api(request, env, url, ctx) {
   const p = url.pathname;
   const m = request.method;
   let match;
@@ -403,7 +403,7 @@ async function api(request, env, url) {
     } else {
       photo = await ownPhoto(env, match[1], await requireGuest(request, env));
     }
-    await deletePhotos(env, [photo]);
+    await deletePhotos(env, [photo], url.origin);
     return json({ ok: true });
   }
 
@@ -452,7 +452,7 @@ async function api(request, env, url) {
         )
           .bind(g.id)
           .all();
-        await deletePhotos(env, photos);
+        await deletePhotos(env, photos, url.origin);
         await env.DB.batch([
           env.DB.prepare("DELETE FROM reactions WHERE guest_id = ?").bind(g.id),
           env.DB.prepare("DELETE FROM guests WHERE id = ?").bind(g.id),
@@ -499,19 +499,42 @@ async function api(request, env, url) {
     (match = p.match(/^\/api\/media\/([\w-]+)$/)) &&
     (m === "GET" || m === "HEAD")
   ) {
+    // Files never change once uploaded, so whole-file requests are kept in Cloudflare's edge cache
+    // (skips the database and storage). Video seeking (Range) and downloads go straight to storage.
+    // Note: the Cache API only works on a custom domain; on *.workers.dev it quietly does nothing.
+    const askThumb = url.searchParams.get("thumb") === "1";
+    const [fullKey, thumbKey] = mediaCacheKeys(url.origin, match[1]);
+    const cacheKey = askThumb ? thumbKey : fullKey;
+    const cacheable =
+      m === "GET" &&
+      !request.headers.has("range") &&
+      url.searchParams.get("download") !== "1";
+    if (cacheable) {
+      const hit = await caches.default.match(cacheKey).catch(() => null);
+      if (hit) return hit;
+    }
+
     const photo = await env.DB.prepare(
       "SELECT key, thumb_key FROM photos WHERE id = ?",
     )
       .bind(match[1])
       .first();
     if (!photo) return json({ error: "Not found" }, 404);
-    const wantThumb = url.searchParams.get("thumb") === "1" && photo.thumb_key;
-    return serveObject(
+    // Thumbnail asked for but not uploaded yet: send the original, but don't let anyone cache it
+    // as the thumbnail, or the small preview would never replace it.
+    const fallback = askThumb && !photo.thumb_key;
+    const res = await serveObject(
       request,
       env,
-      wantThumb ? photo.thumb_key : photo.key,
+      askThumb && !fallback ? photo.thumb_key : photo.key,
       url,
     );
+    if (fallback) {
+      res.headers.set("cache-control", "no-store");
+    } else if (cacheable && res.status === 200) {
+      ctx.waitUntil(caches.default.put(cacheKey, res.clone()).catch(() => {}));
+    }
+    return res;
   }
 
   return json({ error: "Not found" }, 404);
@@ -530,8 +553,13 @@ function isAdmin(request, env) {
   return crypto.subtle.timingSafeEqual(given, want);
 }
 
-// Removes files from R2 and rows from D1 (with their reactions)
-async function deletePhotos(env, photos) {
+// Removes files from R2 and rows from D1 (with their reactions), and drops them from the edge cache
+async function deletePhotos(env, photos, origin) {
+  await Promise.all(
+    photos.flatMap((ph) =>
+      mediaCacheKeys(origin, ph.id).map((k) => caches.default.delete(k).catch(() => {})),
+    ),
+  );
   const keys = photos.flatMap((ph) => [ph.key, ph.thumb_key]).filter(Boolean);
   for (let i = 0; i < keys.length; i += 1000)
     await env.BUCKET.delete(keys.slice(i, i + 1000));
@@ -579,6 +607,11 @@ async function reactionsFor(env, ids, guestId) {
   return out;
 }
 
+// Edge-cache keys for a photo: [full file, thumbnail]
+function mediaCacheKeys(origin, id) {
+  return [`${origin}/api/media/${id}`, `${origin}/api/media/${id}?thumb=1`];
+}
+
 async function serveObject(request, env, key, url) {
   const obj = await env.BUCKET.get(key, {
     range: request.headers,
@@ -590,7 +623,8 @@ async function serveObject(request, env, key, url) {
   obj.writeHttpMetadata(h);
   h.set("etag", obj.httpEtag);
   h.set("accept-ranges", "bytes");
-  h.set("cache-control", "private, max-age=31536000, immutable");
+  // public: lets the edge cache store it (media URLs need no login anyway)
+  h.set("cache-control", "public, max-age=31536000, immutable");
   if (url.searchParams.get("download") === "1") {
     const name = obj.customMetadata?.originalName || key.split("/").pop();
     h.set(

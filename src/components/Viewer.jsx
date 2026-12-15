@@ -14,6 +14,13 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
   const prev = () => index > 0 && onIndex(index - 1);
   const next = () => index < photos.length - 1 && onIndex(index + 1);
 
+  // Start loading the next and previous photos so swiping to them is instant
+  useEffect(() => {
+    for (const p of [photos[index + 1], photos[index - 1]]) {
+      if (p && p.kind === "photo") new Image().src = mediaUrl(p.id);
+    }
+  }, [photos, index]);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
@@ -64,7 +71,7 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
           {photo.kind === "video" ? (
             <video key={photo.id} src={mediaUrl(photo.id)} controls playsInline autoPlay />
           ) : (
-            <img key={photo.id} src={mediaUrl(photo.id)} alt={t("photoBy", { name: photo.name })} />
+            <ViewerImage key={photo.id} photo={photo} alt={t("photoBy", { name: photo.name })} />
           )}
           {index > 0 && (
             <button className="nav prev" onClick={prev} aria-label={t("previous")}>
@@ -99,5 +106,33 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Shows the small gallery preview at once (already loaded on the phone), stretched to full size,
+ * and fades the full photo in on top when it has downloaded.
+ */
+function ViewerImage({ photo, alt }) {
+  const [ratio, setRatio] = useState(null); // width / height, from the preview
+  const [ready, setReady] = useState(false);
+  const full = mediaUrl(photo.id);
+  if (!photo.hasThumb) return <img src={full} alt={alt} />;
+  return (
+    <>
+      <img
+        src={mediaUrl(photo.id, { thumb: true })}
+        alt={alt}
+        onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
+        style={ratio ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: "auto" } : undefined}
+      />
+      <img
+        src={full}
+        alt=""
+        aria-hidden="true"
+        className={"viewer-full" + (ready ? " ready" : "")}
+        onLoad={() => setReady(true)}
+      />
+    </>
   );
 }

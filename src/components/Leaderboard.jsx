@@ -4,7 +4,7 @@ import { useT } from "../lib/i18n.js";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-export default function Leaderboard({ reload }) {
+export default function Leaderboard({ reload, active = true }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const { t } = useT();
@@ -18,12 +18,13 @@ export default function Leaderboard({ reload }) {
       .catch((e) => setError(e.message));
   }, []);
 
-  // load now, after uploads/reactions, and every 20 s while open
+  // While shown: load now (the last result stays on screen meanwhile), after uploads, and every 20 s
   useEffect(() => {
+    if (!active) return;
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
-  }, [load, reload]);
+  }, [load, reload, active]);
 
   if (error) return <p className="banner">{t.err(error)}</p>;
   if (!data) return <p className="empty">{t("loading")}</p>;
