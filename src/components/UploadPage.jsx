@@ -8,13 +8,13 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
   const { items, addFiles, retry, busy } = queue;
   const done = items.filter((it) => it.state === "done").length;
   const { t, lang } = useT();
-  const [challenge, setChallenge] = useState(null); // preset id, "custom", or null; applies to the next photos picked
+  const [challenge, setChallenge] = useState("custom"); // "custom" (own message) or a preset id; applies to the photos sent
   const [customText, setCustomText] = useState("");
   const custom = customText.trim();
   // Photos taken or picked wait here until the guest taps send, so they can write the message first or after
   const [pending, setPending] = useState([]);
-  // Tapping the chosen card again closes it (and hides the photo buttons)
-  const pick = (id) => setChallenge((cur) => (cur === id ? null : id));
+  // Tapping a chosen preset again goes back to the guest's own message
+  const pick = (id) => setChallenge((cur) => (cur === id ? "custom" : id));
   const stage = (files) => {
     // Copy now: the picker clears its file list right after this call, before React runs the update
     const picked = Array.from(files);
@@ -37,14 +37,13 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
 
       <div className="card">
         <div className="challenge-pick first">
-          {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
-          <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
+          {/* "Take a photo" header card (always shown, not a button), then any preset challenges */}
+          <div className="ch-list">
             <ChallengeCard
               emoji="📷"
               title={challenge === "custom" && custom ? custom : t("customChallenge")}
               reward={points?.challenge}
-              on={challenge === "custom"}
-              onPick={() => pick("custom")}
+              on
             />
             {challenges.map((c) => (
               <ChallengeCard
@@ -58,7 +57,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
             ))}
           </div>
         </div>
-        {/* Camera and upload buttons appear once the guest opens the card; picked photos wait for send */}
+        {/* Camera and upload buttons are always shown; picked photos wait for send */}
         {challenge && (
           <div className="btns after-msg">
             <PickButton
@@ -154,8 +153,19 @@ function PendingThumb({ file, label, onRemove }) {
   );
 }
 
-/** One row in the challenge list: emoji tile, title, points badge, check when chosen. */
+/**
+ * One row in the challenge list: emoji tile, title, points badge.
+ * Without onPick it is a plain header card (no check); with it, a selectable preset with a check.
+ */
 function ChallengeCard({ emoji, title, reward, on, onPick }) {
+  if (!onPick)
+    return (
+      <div className={"ch-card static" + (on ? " on" : "")}>
+        <span className="ch-emoji" aria-hidden="true">{emoji}</span>
+        <span className="ch-title">{title}</span>
+        {reward ? <span className="ch-points">⭐ +{reward}</span> : null}
+      </div>
+    );
   return (
     <button type="button" role="radio" aria-checked={on} className={"ch-card" + (on ? " on" : "")} onClick={onPick}>
       <span className="ch-emoji" aria-hidden="true">{emoji}</span>
