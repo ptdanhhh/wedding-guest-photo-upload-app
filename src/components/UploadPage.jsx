@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PickButton from "./PickButton.jsx";
 import UploadRow from "./UploadRow.jsx";
+import Camera, { liveCameraSupported } from "./Camera.jsx";
 import { CameraIcon, CloseIcon, GalleryIcon, SendIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
@@ -19,6 +20,14 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
     // Copy now: the picker clears its file list right after this call, before React runs the update
     const picked = Array.from(files);
     setPending((cur) => [...cur, ...picked]);
+  };
+  // Take photo opens the live camera in the page; where that isn't possible, the phone's own camera (backup)
+  const [camera, setCamera] = useState(false);
+  const msgBox = useRef(null);
+  const closeCamera = useCallback(() => setCamera(false), []);
+  const fromCamera = (files) => {
+    stage(files);
+    msgBox.current?.focus(); // straight on to the message and send
   };
   const unstage = (i) => setPending((cur) => cur.filter((_, j) => j !== i));
   const send = () => {
@@ -66,6 +75,11 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
               label={t("takePhoto")}
               accept="image/*"
               capture="environment"
+              canOpen={() => {
+                if (!liveCameraSupported()) return true; // let the phone's camera open
+                setCamera(true);
+                return false;
+              }}
               onFiles={stage}
             />
             <PickButton
@@ -100,6 +114,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
           >
             <input
               type="text"
+              ref={msgBox}
               className="ch-custom"
               value={customText}
               maxLength={80}
@@ -125,6 +140,8 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
           {busy && t("keepBrowsing")}
         </p>
       )}
+
+      {camera && <Camera onFiles={fromCamera} onClose={closeCamera} />}
 
       <ul className="uploads">
         {items.map((item) => (
