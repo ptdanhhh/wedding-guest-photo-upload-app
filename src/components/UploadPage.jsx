@@ -46,16 +46,6 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
             <p className="label">{t("challengeQ")}</p>
             {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
             <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
-              {challenges.map((c) => (
-                <ChallengeCard
-                  key={c.id}
-                  emoji={c.emoji}
-                  title={c[lang] || c.en}
-                  reward={points?.challenge}
-                  on={challenge === c.id}
-                  onPick={() => pick(c.id)}
-                />
-              ))}
               <ChallengeCard
                 emoji="✏️"
                 title={challenge === "custom" && custom ? custom : t("customChallenge")}
@@ -75,6 +65,16 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
                   onChange={(e) => setCustomText(e.target.value)}
                 />
               )}
+              {challenges.map((c) => (
+                <ChallengeCard
+                  key={c.id}
+                  emoji={c.emoji}
+                  title={c[lang] || c.en}
+                  reward={points?.challenge}
+                  on={challenge === c.id}
+                  onPick={() => pick(c.id)}
+                />
+              ))}
             </div>
           </div>
         )}

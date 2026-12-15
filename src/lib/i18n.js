@@ -13,7 +13,8 @@ const STRINGS = {
     // welcome
     welcomeSub: "Chia sẻ ảnh, xem ảnh của mọi người và leo bảng xếp hạng!",
     yourNameQ: "Bạn tên là gì?",
-    sameNameHint: "Đã dùng trước đây? Nhập đúng tên cũ để tiếp tục với ảnh và điểm của bạn.",
+    sameNameHint:
+      "Đã dùng trước đây? Nhập đúng tên cũ để tiếp tục với ảnh và điểm của bạn.",
     yourName: "Tên của bạn",
     enterName: "Vui lòng nhập tên của bạn",
     oneMoment: "Chờ một chút…",
@@ -29,12 +30,13 @@ const STRINGS = {
     hi: "Chào",
     takePhoto: "Chụp ảnh",
     uploadPhotos: "Tải ảnh lên",
-    pointsNote: "+{challenge} điểm cho mỗi ảnh có chọn thử thách · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
+    pointsNote:
+      "+{challenge} điểm cho mỗi ảnh có thử thách hoặc lời nhắn · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
-    challengeQ: "Ảnh này cho thử thách nào? (không bắt buộc)",
-    customChallenge: "Thử thách của riêng bạn",
-    customPlaceholder: "Nhập thử thách của bạn…",
+    challengeQ: "Chọn thử thách hoặc gửi lời nhắn (không bắt buộc)",
+    customChallenge: "Gửi lời nhắn",
+    customPlaceholder: "Nhập lời nhắn của bạn…",
     pointsBadge: "{n} điểm",
 
     // upload row
@@ -68,7 +70,8 @@ const STRINGS = {
     deleteConfirm: "Xoá ảnh này khỏi thư viện? Không thể hoàn tác.",
 
     // leaderboard
-    boardNote: "Ảnh có thử thách +{challenge} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
+    boardNote:
+      "Ảnh có thử thách hoặc lời nhắn +{challenge} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
     boardEmpty: "Chưa có điểm nào. Hãy là người đầu tiên tải ảnh lên!",
     you: " (bạn)",
     boardStats: "{photos} ảnh · {reactions} lượt cảm xúc",
@@ -85,7 +88,8 @@ const STRINGS = {
     rename: "Đổi tên",
     newNameFor: "Tên mới cho {name}:",
     deleteGuestConfirm: "Xoá {name}? Không thể hoàn tác.",
-    deleteGuestPhotosConfirm: "Xoá {name} và {n} ảnh của họ? Không thể hoàn tác.",
+    deleteGuestPhotosConfirm:
+      "Xoá {name} và {n} ảnh của họ? Không thể hoàn tác.",
     allPhotos: "Tất cả ảnh",
     adminDeleteHint: "Mở một ảnh và bấm Xoá để xoá ảnh đó.",
     noPhotos: "Chưa có ảnh nào.",
@@ -95,9 +99,11 @@ const STRINGS = {
     title: "Share your photos",
     switchTo: "Tiếng Việt",
 
-    welcomeSub: "Share your photos, see everyone else's, and climb the leaderboard!",
+    welcomeSub:
+      "Share your photos, see everyone else's, and climb the leaderboard!",
     yourNameQ: "What's your name?",
-    sameNameHint: "Used this before? Enter the same name to pick up your photos and points.",
+    sameNameHint:
+      "Used this before? Enter the same name to pick up your photos and points.",
     yourName: "Your name",
     enterName: "Please enter your name",
     oneMoment: "One moment…",
@@ -111,12 +117,14 @@ const STRINGS = {
     hi: "Hi",
     takePhoto: "Take photo",
     uploadPhotos: "Upload photos",
-    pointsNote: "+{challenge} points for each photo with a challenge · +{reaction} for every reaction you get",
+    pointsNote:
+      "+{challenge} points for each photo with a challenge or message · +{reaction} for every reaction you get",
     uploadedOf: "{done} of {total} uploaded",
-    keepBrowsing: " · you can keep browsing, uploads continue in the background",
-    challengeQ: "Which challenge is this for? (optional)",
-    customChallenge: "Your own challenge",
-    customPlaceholder: "Type your challenge…",
+    keepBrowsing:
+      " · you can keep browsing, uploads continue in the background",
+    challengeQ: "Pick a challenge or add a message (optional)",
+    customChallenge: "Add a message",
+    customPlaceholder: "Type your message…",
     pointsBadge: "{n} points",
 
     waiting: "Waiting…",
@@ -132,7 +140,8 @@ const STRINGS = {
     refresh: "Refresh",
     showMore: "Show more",
     galleryEmpty: "No photos yet. Be the first to share one!",
-    mineEmpty: "You haven't shared anything yet. Tap Upload to add your first photo!",
+    mineEmpty:
+      "You haven't shared anything yet. Tap Upload to add your first photo!",
 
     justNow: "just now",
     minAgo: "{n} min ago",
@@ -146,7 +155,8 @@ const STRINGS = {
     deleting: "Deleting…",
     deleteConfirm: "Delete this from the gallery? This can't be undone.",
 
-    boardNote: "Challenge photo +{challenge} · Each reaction you get +{reaction}",
+    boardNote:
+      "Photo with a challenge or message +{challenge} · Each reaction you get +{reaction}",
     boardEmpty: "No points yet. Be the first to upload!",
     you: " (you)",
     boardStats: "{photos} photos · {reactions} reactions",
@@ -162,7 +172,8 @@ const STRINGS = {
     rename: "Rename",
     newNameFor: "New name for {name}:",
     deleteGuestConfirm: "Delete {name}? This can't be undone.",
-    deleteGuestPhotosConfirm: "Delete {name} and their {n} photos? This can't be undone.",
+    deleteGuestPhotosConfirm:
+      "Delete {name} and their {n} photos? This can't be undone.",
     allPhotos: "All photos",
     adminDeleteHint: "Open a photo and tap Delete to remove it.",
     noPhotos: "No photos yet.",
@@ -220,7 +231,9 @@ function subscribe(fn) {
 
 function translate(l, key, vars) {
   const s = STRINGS[l][key] ?? STRINGS.en[key] ?? key;
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s;
+  return vars
+    ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m))
+    : s;
 }
 
 function translateError(l, msg) {
