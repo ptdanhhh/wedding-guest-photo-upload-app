@@ -101,6 +101,8 @@ span.pcard-react { cursor:default; }
 
 /* challenge picker on the upload page */
 .challenge-pick { margin-top:16px; }
+.challenge-pick.first { margin-top:0; }
+.btns.after-msg { margin-top:14px; }
 .challenge-pick .label { margin:0 0 8px; font-size:.9rem; color:var(--muted); }
 .ch-list { display:flex; flex-direction:column; gap:10px; }
 .ch-card { position:relative; display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px 12px 12px; text-align:left;

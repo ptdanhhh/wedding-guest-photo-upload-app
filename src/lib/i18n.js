@@ -35,7 +35,7 @@ const STRINGS = {
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
     challengeQ: "Gửi lời nhắn kèm ảnh (không bắt buộc)",
-    customChallenge: "Gửi lời nhắn",
+    customChallenge: "Chụp một tấm ảnh",
     customPlaceholder: "Nhập lời nhắn của bạn…",
     pointsBadge: "{n} điểm",
 
@@ -123,7 +123,7 @@ const STRINGS = {
     keepBrowsing:
       " · you can keep browsing, uploads continue in the background",
     challengeQ: "Add a message to your photos (optional)",
-    customChallenge: "Add a message",
+    customChallenge: "Take a photo",
     customPlaceholder: "Type your message…",
     pointsBadge: "{n} points",
 

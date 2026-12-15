@@ -11,7 +11,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
   const [challenge, setChallenge] = useState(null); // preset id, "custom", or null; applies to the next photos picked
   const [customText, setCustomText] = useState("");
   const custom = customText.trim();
-  // Tapping the chosen card again clears it (challenges are optional)
+  // Tapping the chosen card again closes it (and hides the photo buttons)
   const pick = (id) => setChallenge((cur) => (cur === id ? null : id));
   const add = (files) =>
     addFiles(files, challenge === "custom" ? (custom ? "custom:" + custom : null) : challenge);
@@ -24,29 +24,12 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
       </p>
 
       <div className="card">
-        <div className="btns">
-          <PickButton
-            primary
-            icon={<CameraIcon />}
-            label={t("takePhoto")}
-            accept="image/*"
-            capture="environment"
-            onFiles={add}
-          />
-          <PickButton
-            icon={<GalleryIcon />}
-            label={t("uploadPhotos")}
-            accept="image/*"
-            multiple
-            onFiles={add}
-          />
-        </div>
-        <div className="challenge-pick">
+        <div className="challenge-pick first">
           <p className="label">{t("challengeQ")}</p>
           {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
           <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
             <ChallengeCard
-              emoji="✏️"
+              emoji="📷"
               title={challenge === "custom" && custom ? custom : t("customChallenge")}
               reward={points?.challenge}
               on={challenge === "custom"}
@@ -59,7 +42,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
                 value={customText}
                 maxLength={80}
                 placeholder={t("customPlaceholder")}
-                aria-label={t("customChallenge")}
+                aria-label={t("customPlaceholder")}
                 autoFocus
                 onChange={(e) => setCustomText(e.target.value)}
               />
@@ -76,6 +59,26 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
             ))}
           </div>
         </div>
+        {/* Camera and upload buttons appear once the guest opens "Add a message" */}
+        {challenge && (
+          <div className="btns after-msg">
+            <PickButton
+              primary
+              icon={<CameraIcon />}
+              label={t("takePhoto")}
+              accept="image/*"
+              capture="environment"
+              onFiles={add}
+            />
+            <PickButton
+              icon={<GalleryIcon />}
+              label={t("uploadPhotos")}
+              accept="image/*"
+              multiple
+              onFiles={add}
+            />
+          </div>
+        )}
         {points && (
           <p className="points-note">
             {t("pointsNote", points)}
