@@ -36,18 +36,10 @@ const MAX_THUMB_BYTES = 600 * 1024;
 const ALLOWED = /^image\//; // photos only
 const EMOJIS = ["❤️", "😂"];
 
-// Photo challenges guests can pick when uploading (shown on the gallery cards).
-// Edit freely: keep each id short and never reuse an old id for a different challenge.
-const CHALLENGES = [
-  { id: "dance", emoji: "💃", vi: "Điệu nhảy đỉnh nhất", en: "Best dance moves on the floor" },
-  { id: "couple", emoji: "💑", vi: "Cô dâu chú rể", en: "The happy couple" },
-  { id: "selfie", emoji: "🤳", vi: "Selfie cùng cô dâu chú rể", en: "Selfie with the couple" },
-  { id: "cheers", emoji: "🥂", vi: "Nâng ly chúc mừng", en: "Cheers!" },
-  { id: "rings", emoji: "💍", vi: "Nhẫn cưới", en: "The rings" },
-  { id: "funny", emoji: "😂", vi: "Khoảnh khắc hài hước nhất", en: "Funniest moment" },
-  { id: "squad", emoji: "👯", vi: "Ảnh hội bạn thân", en: "Squad photo" },
-  { id: "food", emoji: "🍰", vi: "Món ngon & bánh cưới", en: "Food & cake" },
-];
+// Preset photo challenges guests can pick when uploading (shown on the gallery cards).
+// Empty: guests only add their own message (stored as "custom:<text>", same +10 bonus).
+// To bring presets back, add { id, emoji, vi, en } entries; never reuse an old id for a different challenge.
+const CHALLENGES = [];
 const CHALLENGE_IDS = new Set(CHALLENGES.map((c) => c.id));
 const PAGE_SIZE = 30;
 

@@ -41,43 +41,41 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
             onFiles={add}
           />
         </div>
-        {challenges.length > 0 && (
-          <div className="challenge-pick">
-            <p className="label">{t("challengeQ")}</p>
-            {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
-            <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
-              <ChallengeCard
-                emoji="✏️"
-                title={challenge === "custom" && custom ? custom : t("customChallenge")}
-                reward={points?.challenge}
-                on={challenge === "custom"}
-                onPick={() => pick("custom")}
+        <div className="challenge-pick">
+          <p className="label">{t("challengeQ")}</p>
+          {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
+          <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
+            <ChallengeCard
+              emoji="✏️"
+              title={challenge === "custom" && custom ? custom : t("customChallenge")}
+              reward={points?.challenge}
+              on={challenge === "custom"}
+              onPick={() => pick("custom")}
+            />
+            {challenge === "custom" && (
+              <input
+                type="text"
+                className="ch-custom"
+                value={customText}
+                maxLength={80}
+                placeholder={t("customPlaceholder")}
+                aria-label={t("customChallenge")}
+                autoFocus
+                onChange={(e) => setCustomText(e.target.value)}
               />
-              {challenge === "custom" && (
-                <input
-                  type="text"
-                  className="ch-custom"
-                  value={customText}
-                  maxLength={80}
-                  placeholder={t("customPlaceholder")}
-                  aria-label={t("customChallenge")}
-                  autoFocus
-                  onChange={(e) => setCustomText(e.target.value)}
-                />
-              )}
-              {challenges.map((c) => (
-                <ChallengeCard
-                  key={c.id}
-                  emoji={c.emoji}
-                  title={c[lang] || c.en}
-                  reward={points?.challenge}
-                  on={challenge === c.id}
-                  onPick={() => pick(c.id)}
-                />
-              ))}
-            </div>
+            )}
+            {challenges.map((c) => (
+              <ChallengeCard
+                key={c.id}
+                emoji={c.emoji}
+                title={c[lang] || c.en}
+                reward={points?.challenge}
+                on={challenge === c.id}
+                onPick={() => pick(c.id)}
+              />
+            ))}
           </div>
-        )}
+        </div>
         {points && (
           <p className="points-note">
             {t("pointsNote", points)}

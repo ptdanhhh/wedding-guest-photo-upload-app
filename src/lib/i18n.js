@@ -31,10 +31,10 @@ const STRINGS = {
     takePhoto: "Chụp ảnh",
     uploadPhotos: "Tải ảnh lên",
     pointsNote:
-      "+{challenge} điểm cho mỗi ảnh có thử thách hoặc lời nhắn · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
+      "+{challenge} điểm cho mỗi ảnh có lời nhắn · +{reaction} cho mỗi lượt thả cảm xúc bạn nhận được",
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
-    challengeQ: "Chọn thử thách hoặc gửi lời nhắn (không bắt buộc)",
+    challengeQ: "Gửi lời nhắn kèm ảnh (không bắt buộc)",
     customChallenge: "Gửi lời nhắn",
     customPlaceholder: "Nhập lời nhắn của bạn…",
     pointsBadge: "{n} điểm",
@@ -71,7 +71,7 @@ const STRINGS = {
 
     // leaderboard
     boardNote:
-      "Ảnh có thử thách hoặc lời nhắn +{challenge} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
+      "Ảnh có lời nhắn +{challenge} · Mỗi lượt thả cảm xúc bạn nhận được +{reaction}",
     boardEmpty: "Chưa có điểm nào. Hãy là người đầu tiên tải ảnh lên!",
     you: " (bạn)",
     boardStats: "{photos} ảnh · {reactions} lượt cảm xúc",
@@ -118,11 +118,11 @@ const STRINGS = {
     takePhoto: "Take photo",
     uploadPhotos: "Upload photos",
     pointsNote:
-      "+{challenge} points for each photo with a challenge or message · +{reaction} for every reaction you get",
+      "+{challenge} points for each photo with a message · +{reaction} for every reaction you get",
     uploadedOf: "{done} of {total} uploaded",
     keepBrowsing:
       " · you can keep browsing, uploads continue in the background",
-    challengeQ: "Pick a challenge or add a message (optional)",
+    challengeQ: "Add a message to your photos (optional)",
     customChallenge: "Add a message",
     customPlaceholder: "Type your message…",
     pointsBadge: "{n} points",
@@ -156,7 +156,7 @@ const STRINGS = {
     deleteConfirm: "Delete this from the gallery? This can't be undone.",
 
     boardNote:
-      "Photo with a challenge or message +{challenge} · Each reaction you get +{reaction}",
+      "Photo with a message +{challenge} · Each reaction you get +{reaction}",
     boardEmpty: "No points yet. Be the first to upload!",
     you: " (you)",
     boardStats: "{photos} photos · {reactions} reactions",
