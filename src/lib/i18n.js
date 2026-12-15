@@ -37,6 +37,8 @@ const STRINGS = {
     challengeQ: "Gửi lời nhắn kèm ảnh (không bắt buộc)",
     customChallenge: "Chụp một tấm ảnh",
     customPlaceholder: "Nhập lời nhắn của bạn…",
+    send: "Gửi",
+    removePhoto: "Bỏ ảnh này",
     pointsBadge: "{n} điểm",
 
     // upload row
@@ -125,6 +127,8 @@ const STRINGS = {
     challengeQ: "Add a message to your photos (optional)",
     customChallenge: "Take a photo",
     customPlaceholder: "Type your message…",
+    send: "Send",
+    removePhoto: "Remove this photo",
     pointsBadge: "{n} points",
 
     waiting: "Waiting…",

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PickButton from "./PickButton.jsx";
 import UploadRow from "./UploadRow.jsx";
-import { CameraIcon, GalleryIcon } from "./Icons.jsx";
+import { CameraIcon, CloseIcon, GalleryIcon, SendIcon } from "./Icons.jsx";
 import { useT } from "../lib/i18n.js";
 
 export default function UploadPage({ guest, points, challenges = [], queue }) {
@@ -11,10 +11,18 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
   const [challenge, setChallenge] = useState(null); // preset id, "custom", or null; applies to the next photos picked
   const [customText, setCustomText] = useState("");
   const custom = customText.trim();
+  // Photos taken or picked wait here until the guest taps send, so they can write the message first or after
+  const [pending, setPending] = useState([]);
   // Tapping the chosen card again closes it (and hides the photo buttons)
   const pick = (id) => setChallenge((cur) => (cur === id ? null : id));
-  const add = (files) =>
-    addFiles(files, challenge === "custom" ? (custom ? "custom:" + custom : null) : challenge);
+  const stage = (files) => setPending((cur) => [...cur, ...Array.from(files)]);
+  const unstage = (i) => setPending((cur) => cur.filter((_, j) => j !== i));
+  const send = () => {
+    if (!pending.length) return;
+    addFiles(pending, challenge === "custom" ? (custom ? "custom:" + custom : null) : challenge);
+    setPending([]);
+    setCustomText("");
+  };
 
   return (
     <>
@@ -34,18 +42,6 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
               on={challenge === "custom"}
               onPick={() => pick("custom")}
             />
-            {challenge === "custom" && (
-              <input
-                type="text"
-                className="ch-custom"
-                value={customText}
-                maxLength={80}
-                placeholder={t("customPlaceholder")}
-                aria-label={t("customPlaceholder")}
-                autoFocus
-                onChange={(e) => setCustomText(e.target.value)}
-              />
-            )}
             {challenges.map((c) => (
               <ChallengeCard
                 key={c.id}
@@ -58,7 +54,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
             ))}
           </div>
         </div>
-        {/* Camera and upload buttons appear once the guest opens "Add a message" */}
+        {/* Camera and upload buttons appear once the guest opens the card; picked photos wait for send */}
         {challenge && (
           <div className="btns after-msg">
             <PickButton
@@ -67,16 +63,51 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
               label={t("takePhoto")}
               accept="image/*"
               capture="environment"
-              onFiles={add}
+              onFiles={stage}
             />
             <PickButton
               icon={<GalleryIcon />}
               label={t("uploadPhotos")}
               accept="image/*"
               multiple
-              onFiles={add}
+              onFiles={stage}
             />
           </div>
+        )}
+        {challenge && pending.length > 0 && (
+          <ul className="pending">
+            {pending.map((f, i) => (
+              <PendingThumb
+                key={f.name + f.lastModified + i}
+                file={f}
+                label={t("removePhoto")}
+                onRemove={() => unstage(i)}
+              />
+            ))}
+          </ul>
+        )}
+        {/* Message box with the send button: write before or after taking the photo, then send */}
+        {challenge === "custom" && (
+          <form
+            className="msg-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <input
+              type="text"
+              className="ch-custom"
+              value={customText}
+              maxLength={80}
+              placeholder={t("customPlaceholder")}
+              aria-label={t("customPlaceholder")}
+              onChange={(e) => setCustomText(e.target.value)}
+            />
+            <button type="submit" className="send-btn" disabled={!pending.length} aria-label={t("send")}>
+              <SendIcon />
+            </button>
+          </form>
         )}
         {points && (
           <p className="points-note">
@@ -98,6 +129,24 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Small preview of a photo waiting to be sent, with a button to take it out. */
+function PendingThumb({ file, label, onRemove }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return (
+    <li className="pending-item">
+      {url && <img src={url} alt="" />}
+      <button type="button" className="pending-x" onClick={onRemove} aria-label={label}>
+        <CloseIcon />
+      </button>
+    </li>
   );
 }
 
