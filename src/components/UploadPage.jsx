@@ -25,7 +25,6 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
 
       <div className="card">
         <div className="challenge-pick first">
-          <p className="label">{t("challengeQ")}</p>
           {/* Vertical list of challenge cards; the chosen one applies to the next photos picked */}
           <div className="ch-list" role="radiogroup" aria-label={t("challengeQ")}>
             <ChallengeCard
