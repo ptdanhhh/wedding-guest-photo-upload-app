@@ -12,7 +12,7 @@ export const liveCameraSupported = () =>
 
 /**
  * Full-screen live camera inside the page: preview, shutter, front/back switch and a gallery picker.
- * onFiles(files) gets the photo taken (or the photos picked) and the camera closes.
+ * onFiles(files) gets the one photo taken (or picked) and the camera closes.
  * If the camera can't start (blocked, no camera, in-app browser), it offers the phone's own camera instead.
  */
 export default function Camera({ onFiles, onClose }) {
@@ -98,7 +98,6 @@ export default function Camera({ onFiles, onClose }) {
       <input
         type="file"
         accept="image/*"
-        multiple={!props.capture}
         capture={props.capture}
         onChange={(e) => {
           const files = Array.from(e.target.files);

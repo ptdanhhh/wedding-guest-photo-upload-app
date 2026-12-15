@@ -12,14 +12,16 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
   const [challenge, setChallenge] = useState("custom"); // "custom" (own message) or a preset id; applies to the photos sent
   const [customText, setCustomText] = useState("");
   const custom = customText.trim();
-  // Photos taken or picked wait here until the guest taps send, so they can write the message first or after
+  // The photo taken or picked waits here until the guest taps send, so they can write the message first or after.
+  // One photo at a time: to change it, remove it (✕) and take or pick another.
   const [pending, setPending] = useState([]);
+  const full = pending.length > 0;
   // Tapping a chosen preset again goes back to the guest's own message
   const pick = (id) => setChallenge((cur) => (cur === id ? "custom" : id));
   const stage = (files) => {
     // Copy now: the picker clears its file list right after this call, before React runs the update
-    const picked = Array.from(files);
-    setPending((cur) => [...cur, ...picked]);
+    const picked = Array.from(files).slice(0, 1);
+    if (picked.length) setPending(picked);
   };
   // Take photo opens the live camera in the page; where that isn't possible, the phone's own camera (backup)
   const [camera, setCamera] = useState(false);
@@ -75,6 +77,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
               label={t("takePhoto")}
               accept="image/*"
               capture="environment"
+              disabled={full}
               canOpen={() => {
                 if (!liveCameraSupported()) return true; // let the phone's camera open
                 setCamera(true);
@@ -86,7 +89,7 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
               icon={<GalleryIcon />}
               label={t("uploadPhotos")}
               accept="image/*"
-              multiple
+              disabled={full}
               onFiles={stage}
             />
           </div>

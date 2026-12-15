@@ -54,7 +54,7 @@ ul.uploads li { display:flex; gap:12px; align-items:center; background:var(--car
 .retry { border:none; background:none; color:var(--accent); font-weight:600; cursor:pointer; }
 
 /* ---------- general ---------- */
-.btn:disabled { opacity:.6; cursor:default; }
+.btn:disabled, .btn.disabled { opacity:.6; cursor:default; }
 .btn.wide { width:100%; flex-direction:row; padding:14px; }
 .link { border:none; background:none; padding:0; color:var(--accent); font-weight:600; font-size:inherit; cursor:pointer; text-decoration:none; }
 .link.light { color:#fff; } .link.danger { color:#ff8a80; }
