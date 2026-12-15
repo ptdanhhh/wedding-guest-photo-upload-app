@@ -48,7 +48,7 @@ export default function Gallery({
             key={p.id}
             photo={p}
             emojis={emojis}
-            challenge={challengeById[p.challenge]}
+            challenge={challengeFor(p.challenge, challengeById)}
             reactionPoints={points?.reaction ?? 2}
             reactable={reactable}
             onOpen={() => setOpenId(p.id)}
@@ -85,6 +85,12 @@ function photoPoints(p, reactionPoints) {
   const total = all.reduce((n, r) => n + r.count, 0);
   const self = p.mine ? all.filter((r) => r.mine).length : p.selfReactions || 0;
   return (p.basePoints || 0) + (total - self) * reactionPoints;
+}
+
+// Preset challenge by id, or a guest's own one stored as "custom:<text>"
+function challengeFor(id, byId) {
+  if (id?.startsWith("custom:")) return { emoji: "✏️", en: id.slice(7) };
+  return byId[id];
 }
 
 function PhotoCard({ photo: p, emojis, challenge, reactionPoints, reactable, onOpen, onReact }) {

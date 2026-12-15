@@ -710,13 +710,26 @@ async function serveObject(request, env, key, url) {
 // Saved with the file in R2 (also how the challenge reaches recordPhoto for multipart uploads)
 function metadata(name, guest, challenge) {
   const m = { originalName: name, uploader: guest.name };
-  if (challenge) m.challenge = challenge;
+  if (challenge) m.challenge = encodeURIComponent(challenge);
   return m;
 }
 
-// Unknown / empty -> null (photo without a challenge)
+// A guest's own challenge is stored as "custom:<their text>" and earns the same bonus.
+const CUSTOM_PREFIX = "custom:";
+const CUSTOM_MAX = 80;
+
+// Known id or "custom:<text>"; unknown / empty -> null (photo without a challenge)
 function cleanChallenge(id) {
-  return CHALLENGE_IDS.has(id) ? id : null;
+  if (typeof id !== "string") return null;
+  try {
+    id = decodeURIComponent(id); // header and R2 metadata carry it URI-encoded (custom text may be non-ASCII)
+  } catch {}
+  if (CHALLENGE_IDS.has(id)) return id;
+  if (id.startsWith(CUSTOM_PREFIX)) {
+    const text = id.slice(CUSTOM_PREFIX.length).replace(/\s+/g, " ").trim().slice(0, CUSTOM_MAX);
+    return text ? CUSTOM_PREFIX + text : null;
+  }
+  return null;
 }
 
 function fileMeta(request) {

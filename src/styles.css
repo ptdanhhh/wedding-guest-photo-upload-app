@@ -115,6 +115,7 @@ span.pcard-react { cursor:default; }
 .ch-check svg { width:18px; height:18px; }
 .ch-card.on { background:var(--wine); border-color:var(--wine); color:var(--ivory); }
 .ch-card.on .ch-emoji { background:var(--ivory); }
+input[type=text].ch-custom { margin:0; border:2px solid var(--gold); border-radius:14px; }
 .ch-card.on .ch-check { background:var(--gold); border-color:var(--gold); color:var(--wine-deep); }
 
 .tile-play { position:absolute; inset:0; display:grid; place-items:center; color:#fff; pointer-events:none; }

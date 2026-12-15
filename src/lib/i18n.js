@@ -33,7 +33,8 @@ const STRINGS = {
     uploadedOf: "Đã tải {done}/{total}",
     keepBrowsing: " · bạn có thể tiếp tục xem, ảnh vẫn được tải lên",
     challengeQ: "Ảnh này cho thử thách nào? (không bắt buộc)",
-    noChallenge: "Không chọn",
+    customChallenge: "Thử thách của riêng bạn",
+    customPlaceholder: "Nhập thử thách của bạn…",
     pointsBadge: "{n} điểm",
 
     // upload row
@@ -114,7 +115,8 @@ const STRINGS = {
     uploadedOf: "{done} of {total} uploaded",
     keepBrowsing: " · you can keep browsing, uploads continue in the background",
     challengeQ: "Which challenge is this for? (optional)",
-    noChallenge: "None",
+    customChallenge: "Your own challenge",
+    customPlaceholder: "Type your challenge…",
     pointsBadge: "{n} points",
 
     waiting: "Waiting…",

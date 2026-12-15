@@ -28,7 +28,7 @@ function xhrPut(url, body, hdrs, onProgress) {
 
 function single(file, onProgress, challenge) {
   const hdrs = { "content-type": file.type, "x-file-name": encodeURIComponent(file.name) };
-  if (challenge) hdrs["x-challenge"] = challenge;
+  if (challenge) hdrs["x-challenge"] = encodeURIComponent(challenge);
   return xhrPut("/api/upload", file, authHeaders(hdrs), onProgress);
 }
 
