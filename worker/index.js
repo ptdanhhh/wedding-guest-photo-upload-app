@@ -7,7 +7,8 @@
 // (`wrangler secret put ADMIN_KEY`). Without that secret, admin is switched off.
 //
 //   GET    /api/config                -> { title, emojis, points, challenges }
-//   POST   /api/guest                 -> create guest { name } -> { id, name }
+//   POST   /api/guest                 -> sign in by name { name } -> { id, name, returning }
+//                                        (names are unique: an existing name signs in as that guest)
 //   GET    /api/guest                 -> current guest { id, name }
 //   PUT    /api/guest                 -> rename { name }
 //   PUT    /api/upload                -> small file (single request) -> { id }
@@ -125,6 +126,23 @@ function ensureSchema(env) {
       // Added later: which challenge a photo was uploaded for. Fails harmlessly if it exists.
       env.DB.prepare("ALTER TABLE photos ADD COLUMN challenge TEXT").run().catch(() => {}),
     )
+    .then(() =>
+      // Added later: normalized name, so each name belongs to one guest. Fails harmlessly if it exists.
+      env.DB.prepare("ALTER TABLE guests ADD COLUMN name_key TEXT").run().catch(() => {}),
+    )
+    .then(async () => {
+      // Fill name_key for guests created before it existed
+      const { results } = await env.DB.prepare(
+        "SELECT id, name FROM guests WHERE name_key IS NULL",
+      ).all();
+      const stmts = results.map((g) =>
+        env.DB.prepare("UPDATE guests SET name_key = ? WHERE id = ?").bind(nameKey(g.name), g.id),
+      );
+      for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+      await env.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS guests_name_key ON guests (name_key)",
+      ).run();
+    })
     .catch((e) => {
       schemaReady = null;
       throw e;
@@ -148,11 +166,45 @@ async function requireGuest(request, env) {
 
 function cleanName(name) {
   const n = String(name || "")
+    .normalize("NFC") // phones may send Vietnamese accents in either form
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 40);
   if (!n) throw new HttpError(400, "Please enter your name");
   return n;
+}
+
+// Names are unique ignoring upper/lower case, so typing the same name again signs in as that guest.
+function nameKey(name) {
+  return String(name).normalize("NFC").toLocaleLowerCase();
+}
+
+// The guest with this name (the oldest, if the same name was used twice before names were unique)
+function guestByName(env, name) {
+  return env.DB.prepare(
+    "SELECT id, name FROM guests WHERE name_key = ? ORDER BY created_at LIMIT 1",
+  )
+    .bind(nameKey(name))
+    .first();
+}
+
+// For renames: refuse a name another guest already has
+async function assertNameFree(env, name, id) {
+  const other = await env.DB.prepare(
+    "SELECT id FROM guests WHERE name_key = ? AND id <> ? LIMIT 1",
+  )
+    .bind(nameKey(name), id)
+    .first();
+  if (other) throw new HttpError(409, "That name is already taken");
+}
+
+async function setGuestName(env, guest, name) {
+  guest.name = cleanName(name);
+  await assertNameFree(env, guest.name, guest.id);
+  await env.DB.prepare("UPDATE guests SET name = ?, name_key = ? WHERE id = ?")
+    .bind(guest.name, nameKey(guest.name), guest.id)
+    .run();
+  return guest;
 }
 
 async function recordPhoto(env, guest, obj) {
@@ -187,13 +239,17 @@ async function api(request, env, url, ctx) {
   // ---- guests ----
   if (p === "/api/guest" && m === "POST") {
     const { name } = await request.json();
-    const guest = { id: crypto.randomUUID(), name: cleanName(name) };
+    const clean = cleanName(name);
+    // Name already used: sign in as that guest (e.g. on a new phone, or after "Not you?")
+    const existing = await guestByName(env, clean);
+    if (existing) return json({ ...existing, returning: true });
+    const guest = { id: crypto.randomUUID(), name: clean };
     await env.DB.prepare(
-      "INSERT INTO guests (id, name, created_at) VALUES (?, ?, ?)",
+      "INSERT INTO guests (id, name, name_key, created_at) VALUES (?, ?, ?, ?)",
     )
-      .bind(guest.id, guest.name, Date.now())
+      .bind(guest.id, guest.name, nameKey(guest.name), Date.now())
       .run();
-    return json(guest);
+    return json({ ...guest, returning: false });
   }
 
   if (p === "/api/guest" && m === "GET") {
@@ -203,11 +259,7 @@ async function api(request, env, url, ctx) {
   if (p === "/api/guest" && m === "PUT") {
     const guest = await requireGuest(request, env);
     const { name } = await request.json();
-    guest.name = cleanName(name);
-    await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?")
-      .bind(guest.name, guest.id)
-      .run();
-    return json(guest);
+    return json(await setGuestName(env, guest, name));
   }
 
   // ---- challenges this guest has completed ----
@@ -439,11 +491,7 @@ async function api(request, env, url, ctx) {
 
       if (m === "PUT") {
         const { name } = await request.json();
-        g.name = cleanName(name);
-        await env.DB.prepare("UPDATE guests SET name = ? WHERE id = ?")
-          .bind(g.name, g.id)
-          .run();
-        return json(g);
+        return json(await setGuestName(env, g, name));
       }
 
       if (m === "DELETE") {

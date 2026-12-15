@@ -13,6 +13,7 @@ const STRINGS = {
     // welcome
     welcomeSub: "Chia sẻ ảnh, xem ảnh của mọi người và leo bảng xếp hạng!",
     yourNameQ: "Bạn tên là gì?",
+    sameNameHint: "Đã dùng trước đây? Nhập đúng tên cũ để tiếp tục với ảnh và điểm của bạn.",
     yourName: "Tên của bạn",
     enterName: "Vui lòng nhập tên của bạn",
     oneMoment: "Chờ một chút…",
@@ -97,6 +98,7 @@ const STRINGS = {
 
     welcomeSub: "Share your photos, see everyone else's, and climb the leaderboard!",
     yourNameQ: "What's your name?",
+    sameNameHint: "Used this before? Enter the same name to pick up your photos and points.",
     yourName: "Your name",
     enterName: "Please enter your name",
     oneMoment: "One moment…",
@@ -173,6 +175,7 @@ const STRINGS = {
 const ERRORS_VI = {
   "Please enter your name": "Vui lòng nhập tên của bạn",
   "Please enter your name again": "Vui lòng nhập lại tên của bạn",
+  "That name is already taken": "Tên này đã có người dùng",
   "Server error, please try again": "Lỗi máy chủ, vui lòng thử lại",
   "Photo not found": "Không tìm thấy ảnh",
   "Guest not found": "Không tìm thấy khách",

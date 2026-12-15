@@ -41,6 +41,7 @@ input[type=text]:focus, input[type=password]:focus { outline:none; border-color:
 input[type=text].missing { border-color:var(--err); margin-bottom:6px; }
 .banner { background:#fdecea; color:var(--err); border-radius:12px; padding:12px 14px; text-align:center; font-size:.95rem; margin:0 0 16px; }
 .hint { color:var(--err); font-size:.85rem; margin:0 0 14px; }
+.name-hint { color:var(--muted); font-size:.85rem; line-height:1.35; margin:-6px 0 14px; }
 ul.uploads { list-style:none; padding:0; margin:12px 0 0; }
 ul.uploads li { display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px; box-shadow:var(--shadow); }
 .thumb { width:52px; height:52px; border-radius:8px; object-fit:cover; background:var(--ivory-deep); flex:none; }

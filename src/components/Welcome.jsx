@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useT } from "../lib/i18n.js";
 
-// First screen: guest enters their name once; this device remembers it.
+// First screen: guest enters their name; this device remembers it. Entering a name used before
+// signs in as that guest again.
 export default function Welcome({ title, onDone }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +50,7 @@ export default function Welcome({ title, onDone }) {
             setError(null);
           }}
         />
-        {error && <p className="hint">{t.err(error)}</p>}
+        {error ? <p className="hint">{t.err(error)}</p> : <p className="name-hint">{t("sameNameHint")}</p>}
         <button className="btn primary wide" type="submit" disabled={busy}>
           {busy ? t("oneMoment") : t("letsGo")}
         </button>
