@@ -126,11 +126,12 @@ span.pcard-react { cursor:default; }
   color:#fff; z-index:20; display:flex; flex-direction:column; }
 .viewer-media { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; container-type:size;
   padding:calc(16px + env(safe-area-inset-top)) 16px 0; }
-.viewer-frame { position:relative; border-radius:18px; overflow:hidden; line-height:0; box-shadow:0 8px 30px rgba(0,0,0,.5); }
-.viewer-frame img, .viewer-frame video { display:block; max-width:100cqw; max-height:100cqh; object-fit:contain; }
+/* Same frame for every photo: 3:4, as big as fits; the whole photo shows inside (wide ones get bars) */
+.viewer-frame { position:relative; width:min(100cqw, calc(100cqh * 3 / 4)); aspect-ratio:3 / 4; border-radius:18px; overflow:hidden;
+  line-height:0; background:var(--wine-deep); box-shadow:0 8px 30px rgba(0,0,0,.5); }
+.viewer-frame img, .viewer-frame video { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; }
 /* full photo fades in over the stretched preview */
-.viewer-frame img.viewer-full { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none;
-  object-fit:cover; opacity:0; transition:opacity .25s; }
+.viewer-frame img.viewer-full { opacity:0; transition:opacity .25s; }
 .viewer-frame img.viewer-full.ready { opacity:1; }
 .viewer-close { position:absolute; top:6px; right:6px; border:none; background:none; color:#fff; padding:8px; cursor:pointer;
   filter:drop-shadow(0 1px 3px rgba(0,0,0,.8)); }

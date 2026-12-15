@@ -110,22 +110,16 @@ export default function Viewer({ photos, index, emojis, onIndex, onClose, onReac
 }
 
 /**
- * Shows the small gallery preview at once (already loaded on the phone), stretched to full size,
+ * Shows the small gallery preview at once (already loaded on the phone), scaled up to the frame,
  * and fades the full photo in on top when it has downloaded.
  */
 function ViewerImage({ photo, alt }) {
-  const [ratio, setRatio] = useState(null); // width / height, from the preview
   const [ready, setReady] = useState(false);
   const full = mediaUrl(photo.id);
   if (!photo.hasThumb) return <img src={full} alt={alt} />;
   return (
     <>
-      <img
-        src={mediaUrl(photo.id, { thumb: true })}
-        alt={alt}
-        onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
-        style={ratio ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: "auto" } : undefined}
-      />
+      <img src={mediaUrl(photo.id, { thumb: true })} alt={alt} />
       <img
         src={full}
         alt=""
