@@ -89,7 +89,7 @@ function photoPoints(p, reactionPoints) {
 
 // Preset challenge by id, or a guest's own one stored as "custom:<text>"
 function challengeFor(id, byId) {
-  if (id?.startsWith("custom:")) return { emoji: "✏️", en: id.slice(7) };
+  if (id?.startsWith("custom:")) return { en: id.slice(7) }; // the message alone, no icon
   return byId[id];
 }
 
@@ -115,7 +115,8 @@ function PhotoCard({ photo: p, emojis, challenge, reactionPoints, reactable, onO
       <div className="pcard-body">
         {challenge && (
           <p className="pcard-challenge">
-            {challenge.emoji} {challenge[lang] || challenge.en}
+            {challenge.emoji && challenge.emoji + " "}
+            {challenge[lang] || challenge.en}
           </p>
         )}
         <div className="pcard-foot">

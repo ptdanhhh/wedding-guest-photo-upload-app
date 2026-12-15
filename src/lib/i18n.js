@@ -7,7 +7,7 @@ export const LANGS = ["vi", "en"];
 
 const STRINGS = {
   vi: {
-    title: "Chia sẻ ảnh của bạn",
+    title: "Thư Viện Ảnh",
     switchTo: "English",
 
     // welcome
@@ -96,7 +96,7 @@ const STRINGS = {
   },
 
   en: {
-    title: "Share your photos",
+    title: "The Gallery",
     switchTo: "Tiếng Việt",
 
     welcomeSub:
