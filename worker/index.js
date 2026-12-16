@@ -74,6 +74,9 @@ export default {
       }
     }
 
+    // Home page: chat apps (Messenger, Zalo, ...) need full https:// addresses in the link-preview tags
+    if (url.pathname === "/" && env.ASSETS) return withFullPreviewUrls(await env.ASSETS.fetch(request), url);
+
     // Anything else is handled by static assets; this is only reached if no asset matched.
     return new Response("Not found", { status: 404 });
   },
@@ -84,6 +87,20 @@ class HttpError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// "/og-image.jpg" -> "https://<this domain>/og-image.jpg" in the og:/twitter: tags, so it works on any domain
+function withFullPreviewUrls(res, url) {
+  if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const absolute = {
+    element(el) {
+      const v = el.getAttribute("content");
+      if (v && v.startsWith("/")) el.setAttribute("content", url.origin + v);
+    },
+  };
+  return new HTMLRewriter()
+    .on('meta[property="og:image"], meta[property="og:url"], meta[name="twitter:image"]', absolute)
+    .transform(res);
 }
 
 // ---------- database ----------
