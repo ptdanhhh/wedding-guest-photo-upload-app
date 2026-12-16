@@ -10,6 +10,7 @@ export default function Admin() {
   const [error, setError] = useState(null);
   const { t } = useT();
   const [config, setConfig] = useState({ emojis: [], challenges: [], points: null });
+  const [tab, setTab] = useState("guests"); // guests | photos
 
   useEffect(() => {
     fetch("/api/config")
@@ -50,18 +51,39 @@ export default function Admin() {
           {t("logOut")}
         </button>
       </div>
-      <Guests />
-      <ResetPoints />
-      <h2>{t("allPhotos")}</h2>
-      <p className="points-note center">{t("adminDeleteHint")}</p>
-      <Gallery
-        emojis={config.emojis}
-        challenges={config.challenges}
-        points={config.points}
-        reactable={false}
-        reload={0}
-        emptyText={t("noPhotos")}
-      />
+      {/* Two tabs; both stay loaded so switching back keeps your place */}
+      <div className="admin-tabs" role="tablist">
+        {[
+          ["guests", t("guests")],
+          ["photos", t("allPhotos")],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={"admin-tab" + (tab === id ? " on" : "")}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <section hidden={tab !== "guests"}>
+        <Guests />
+        <ResetPoints />
+      </section>
+      <section hidden={tab !== "photos"}>
+        <p className="points-note center">{t("adminDeleteHint")}</p>
+        <Gallery
+          active={tab === "photos"}
+          emojis={config.emojis}
+          challenges={config.challenges}
+          points={config.points}
+          reactable={false}
+          reload={0}
+          emptyText={t("noPhotos")}
+        />
+      </section>
     </main>
   );
 }
