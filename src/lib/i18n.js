@@ -94,6 +94,11 @@ const STRINGS = {
       "Xoá {name} và {n} ảnh của họ? Không thể hoàn tác.",
     allPhotos: "Tất cả ảnh",
     adminDeleteHint: "Mở một ảnh và bấm Xoá để xoá ảnh đó.",
+    resetPoints: "Đặt lại tất cả điểm về 0",
+    resetting: "Đang đặt lại…",
+    resetPointsConfirm:
+      "⚠️ Cảnh báo: điểm của TẤT CẢ khách sẽ về 0 và bảng xếp hạng sẽ trống. Ảnh, lời nhắn và cảm xúc vẫn được giữ, nhưng không còn tính điểm. Không thể hoàn tác. Tiếp tục?",
+    resetPointsDone: "Đã đặt lại tất cả điểm về 0.",
     noPhotos: "Chưa có ảnh nào.",
   },
 
@@ -180,6 +185,11 @@ const STRINGS = {
       "Delete {name} and their {n} photos? This can't be undone.",
     allPhotos: "All photos",
     adminDeleteHint: "Open a photo and tap Delete to remove it.",
+    resetPoints: "Reset all points to 0",
+    resetting: "Resetting…",
+    resetPointsConfirm:
+      "⚠️ Warning: EVERY guest's points will go back to 0 and the leaderboard will be empty. Photos, messages and reactions are kept but stop counting for points. This can't be undone. Continue?",
+    resetPointsDone: "All points have been reset to 0.",
     noPhotos: "No photos yet.",
   },
 };

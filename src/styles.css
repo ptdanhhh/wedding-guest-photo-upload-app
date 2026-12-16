@@ -197,6 +197,8 @@ main.admin h2 { font-size:1.2rem; margin:24px 0 8px; color:var(--wine); }
 input[type=password] { width:100%; padding:12px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; font-size:1rem; margin-bottom:16px; }
 .admin-actions { display:flex; gap:14px; font-size:.9rem; }
 .link.danger-dark { color:var(--err); }
+.admin-reset { margin:20px 0 8px; }
+.btn.danger-btn { border-color:var(--err); color:var(--err); background:var(--card); }
 
 /* ---------- language switch ---------- */
 .lang-switch { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:10; border:1px solid var(--gold-light); background:var(--card);

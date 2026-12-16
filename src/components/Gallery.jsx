@@ -80,11 +80,12 @@ export default function Gallery({
 
 // Points this photo earned: upload points + reactions from other guests (as on the leaderboard).
 // The owner's own reactions don't count; when you are the owner, "mine" tells us which are yours.
+// Reactions from before the last points reset (oldReactions) don't count either.
 function photoPoints(p, reactionPoints) {
   const all = Object.values(p.reactions);
   const total = all.reduce((n, r) => n + r.count, 0);
   const self = p.mine ? all.filter((r) => r.mine).length : p.selfReactions || 0;
-  return (p.basePoints || 0) + (total - self) * reactionPoints;
+  return (p.basePoints || 0) + Math.max(0, total - self - (p.oldReactions || 0)) * reactionPoints;
 }
 
 // Preset challenge by id, or a guest's own one stored as "custom:<text>"

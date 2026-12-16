@@ -51,6 +51,7 @@ export default function Admin() {
         </button>
       </div>
       <Guests />
+      <ResetPoints />
       <h2>{t("allPhotos")}</h2>
       <p className="points-note center">{t("adminDeleteHint")}</p>
       <Gallery
@@ -177,5 +178,35 @@ function Guests() {
         ))}
       </ol>
     </>
+  );
+}
+
+/** Sets everyone back to 0 points after a warning. Photos, messages and reactions are kept. */
+function ResetPoints() {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const { t } = useT();
+
+  const reset = async () => {
+    if (!confirm(t("resetPointsConfirm"))) return;
+    setBusy(true);
+    setDone(false);
+    try {
+      await api("/api/admin/reset-points", { method: "POST" });
+      setDone(true);
+    } catch (e) {
+      alert(t.err(e.message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="admin-reset">
+      <button className="btn wide danger-btn" onClick={reset} disabled={busy}>
+        {busy ? t("resetting") : t("resetPoints")}
+      </button>
+      {done && <p className="points-note">{t("resetPointsDone")}</p>}
+    </div>
   );
 }

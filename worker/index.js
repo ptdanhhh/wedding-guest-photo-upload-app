@@ -29,6 +29,7 @@
 //   GET    /api/admin/guests          -> all guests with photo/video counts
 //   PUT    /api/admin/guests/:id      -> rename { name }
 //   DELETE /api/admin/guests/:id      -> delete guest + all their photos and reactions
+//   POST   /api/admin/reset-points    -> everyone back to 0 points (photos, messages, reactions are kept)
 //   DELETE /api/photos/:id            -> admins may delete any photo
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
@@ -112,6 +113,8 @@ function ensureSchema(env) {
         emoji TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         PRIMARY KEY (photo_id, guest_id, emoji))`,
+      // Small key/value store; "points_reset_at" = time of the last points reset (ms)
+      `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`,
     ].map((sql) => env.DB.prepare(sql)),
   )
     .then(() =>
@@ -342,9 +345,12 @@ async function api(request, env, url, ctx) {
 
     // cursor = "<created_at>_<id>" of the last item on the previous page
     const [cAt, cId] = (url.searchParams.get("cursor") || "").split("_");
+    const since = await pointsResetAt(env);
     const { results } = await env.DB.prepare(
       `SELECT p.id, p.guest_id, p.kind, p.thumb_key, p.challenge, p.created_at, g.name,
-         (SELECT COUNT(*) FROM reactions r WHERE r.photo_id = p.id AND r.guest_id = p.guest_id) AS self_reactions
+         (SELECT COUNT(*) FROM reactions r WHERE r.photo_id = p.id AND r.guest_id = p.guest_id) AS self_reactions,
+         (SELECT COUNT(*) FROM reactions r WHERE r.photo_id = p.id AND r.guest_id <> p.guest_id
+            AND r.created_at <= ?5) AS old_reactions
        FROM photos p JOIN guests g ON g.id = p.guest_id
        WHERE (?1 IS NULL OR p.guest_id = ?1)
          AND (?2 IS NULL OR p.created_at < ?2 OR (p.created_at = ?2 AND p.id < ?3))
@@ -356,6 +362,7 @@ async function api(request, env, url, ctx) {
         cAt ? Number(cAt) : null,
         cId || "",
         PAGE_SIZE + 1,
+        since,
       )
       .all();
 
@@ -375,11 +382,14 @@ async function api(request, env, url, ctx) {
         createdAt: r.created_at,
         hasThumb: !!r.thumb_key,
         challenge: r.challenge,
-        // Points = upload points + challenge bonus + reactions from others (same rule as the leaderboard)
+        // Points = upload points + challenge bonus + reactions from others (same rule as the leaderboard);
+        // a photo from before the last points reset keeps only reactions given after it
         basePoints:
-          (r.kind === "video" ? POINTS.video : POINTS.photo) +
-          (r.challenge ? POINTS.challenge : 0),
+          r.created_at > since
+            ? (r.kind === "video" ? POINTS.video : POINTS.photo) + (r.challenge ? POINTS.challenge : 0)
+            : 0,
         selfReactions: r.self_reactions,
+        oldReactions: r.old_reactions,
         mine: !!guest && r.guest_id === guest.id, // guest ids are never sent to other guests
         canDelete: admin || (!!guest && r.guest_id === guest.id),
         reactions: reactions[r.id] || {},
@@ -457,6 +467,16 @@ async function api(request, env, url, ctx) {
 
     if (p === "/api/admin/check" && m === "GET") return json({ ok: true });
 
+    if (p === "/api/admin/reset-points" && m === "POST") {
+      const at = Date.now();
+      await env.DB.prepare(
+        "INSERT INTO settings (key, value) VALUES ('points_reset_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      )
+        .bind(String(at))
+        .run();
+      return json({ ok: true, resetAt: at });
+    }
+
     if (p === "/api/admin/guests" && m === "GET") {
       const { results } = await env.DB.prepare(
         `SELECT g.id, g.name, g.created_at,
@@ -505,15 +525,19 @@ async function api(request, env, url, ctx) {
   // ---- leaderboard ----
   if (p === "/api/leaderboard" && m === "GET") {
     const guest = await currentGuest(request, env);
+    // Only what happened since the last points reset counts
+    const since = await pointsResetAt(env);
     const { results } = await env.DB.prepare(
       `SELECT g.id, g.name,
-         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'photo') AS photos,
-         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'video') AS videos,
-         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.challenge IS NOT NULL) AS challenges,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'photo' AND p.created_at > ?1) AS photos,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.kind = 'video' AND p.created_at > ?1) AS videos,
+         (SELECT COUNT(*) FROM photos p WHERE p.guest_id = g.id AND p.challenge IS NOT NULL AND p.created_at > ?1) AS challenges,
          (SELECT COUNT(*) FROM reactions r JOIN photos p ON p.id = r.photo_id
-            WHERE p.guest_id = g.id AND r.guest_id <> g.id) AS reactions
+            WHERE p.guest_id = g.id AND r.guest_id <> g.id AND r.created_at > ?1) AS reactions
        FROM guests g`,
-    ).all();
+    )
+      .bind(since)
+      .all();
 
     const rows = results
       .map((r) => ({
@@ -631,6 +655,13 @@ async function ownPhoto(env, id, guest) {
 }
 
 // { [photoId]: { [emoji]: { count, mine } } }
+// Points only count photos and reactions made after the last admin reset (0 = never reset).
+// Nothing is deleted by a reset: photos, messages and reactions stay, they just stop earning points.
+async function pointsResetAt(env) {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'points_reset_at'").first();
+  return row ? Number(row.value) || 0 : 0;
+}
+
 async function reactionsFor(env, ids, guestId) {
   const out = {};
   if (!ids.length) return out;
