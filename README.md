@@ -51,6 +51,12 @@ Then open `https://<your-domain>/admin` and log in with that key. There you can:
 The key is remembered on that device until you tap **Log out**. Without an `ADMIN_KEY` secret, admin is switched off.
 To test locally, put `ADMIN_KEY=yourkey` in a `.dev.vars` file.
 
+## Changing the texts
+
+Every word shown in the app (Upload, Gallery, Leaderboard, My photos, welcome screen, viewer, admin) is in
+**`src/content.js`**, grouped by page, with the Vietnamese (`vi`) and English (`en`) text side by side.
+Edit the text between the quotes, keep the key names and any `{words in braces}`, then `pnpm run deploy`.
+
 ## Getting the files out
 
 - Dashboard: R2 → your bucket → `uploads/`
