@@ -38,30 +38,26 @@ export default function UploadPage({ guest, points, challenges = [], queue }) {
       </p>
 
       <div className="card">
-        <div className="challenge-pick first">
-          {/* "Take a photo" header card (always shown, not a button), then any preset challenges */}
-          <div className="ch-list">
-            <ChallengeCard
-              emoji="📷"
-              title={challenge === "custom" && custom ? custom : t("customChallenge")}
-              reward={points?.challenge}
-              on
-            />
-            {challenges.map((c) => (
-              <ChallengeCard
-                key={c.id}
-                emoji={c.emoji}
-                title={c[lang] || c.en}
-                reward={points?.challenge}
-                on={challenge === c.id}
-                onPick={() => pick(c.id)}
-              />
-            ))}
+        {/* Preset challenges, only if any are set up in the Worker (none at the moment) */}
+        {challenges.length > 0 && (
+          <div className="challenge-pick first">
+            <div className="ch-list">
+              {challenges.map((c) => (
+                <ChallengeCard
+                  key={c.id}
+                  emoji={c.emoji}
+                  title={c[lang] || c.en}
+                  reward={points?.challenge}
+                  on={challenge === c.id}
+                  onPick={() => pick(c.id)}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         {/* Camera and upload buttons are always shown; picked photos wait for send */}
         {challenge && (
-          <div className="btns after-msg">
+          <div className={"btns" + (challenges.length > 0 ? " after-msg" : "")}>
             <PickButton
               primary
               icon={<CameraIcon />}
