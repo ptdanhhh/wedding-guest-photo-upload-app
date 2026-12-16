@@ -30,6 +30,7 @@
 //   PUT    /api/admin/guests/:id      -> rename { name }
 //   DELETE /api/admin/guests/:id      -> delete guest + all their photos and reactions
 //   POST   /api/admin/reset-points    -> everyone back to 0 points (photos, messages, reactions are kept)
+//   POST   /api/admin/reset-reactions -> delete every emoji reaction on every photo
 //   DELETE /api/photos/:id            -> admins may delete any photo
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per file
@@ -475,6 +476,11 @@ async function api(request, env, url, ctx) {
         .bind(String(at))
         .run();
       return json({ ok: true, resetAt: at });
+    }
+
+    if (p === "/api/admin/reset-reactions" && m === "POST") {
+      const { meta } = await env.DB.prepare("DELETE FROM reactions").run();
+      return json({ ok: true, deleted: meta?.changes ?? 0 });
     }
 
     if (p === "/api/admin/guests" && m === "GET") {

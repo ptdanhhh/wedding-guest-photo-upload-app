@@ -10,7 +10,7 @@ export default function Admin() {
   const [error, setError] = useState(null);
   const { t } = useT();
   const [config, setConfig] = useState({ emojis: [], challenges: [], points: null });
-  const [tab, setTab] = useState("guests"); // guests | photos
+  const [tab, setTab] = useState("guests"); // guests | photos | config
 
   useEffect(() => {
     fetch("/api/config")
@@ -56,6 +56,7 @@ export default function Admin() {
         {[
           ["guests", t("guests")],
           ["photos", t("allPhotos")],
+          ["config", t("configTab")],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -70,7 +71,6 @@ export default function Admin() {
       </div>
       <section hidden={tab !== "guests"}>
         <Guests />
-        <ResetPoints />
       </section>
       <section hidden={tab !== "photos"}>
         <p className="points-note center">{t("adminDeleteHint")}</p>
@@ -83,6 +83,9 @@ export default function Admin() {
           reload={0}
           emptyText={t("noPhotos")}
         />
+      </section>
+      <section hidden={tab !== "config"}>
+        <Config />
       </section>
     </main>
   );
@@ -203,18 +206,38 @@ function Guests() {
   );
 }
 
-/** Sets everyone back to 0 points after a warning. Photos, messages and reactions are kept. */
-function ResetPoints() {
+/** Settings that affect everyone: reset points, reset reactions. Each asks first. */
+function Config() {
+  return (
+    <>
+      <ResetButton
+        url="/api/admin/reset-points"
+        label="resetPoints"
+        confirmText="resetPointsConfirm"
+        doneText="resetPointsDone"
+      />
+      <ResetButton
+        url="/api/admin/reset-reactions"
+        label="resetReactions"
+        confirmText="resetReactionsConfirm"
+        doneText="resetReactionsDone"
+      />
+    </>
+  );
+}
+
+/** A red button that shows a warning, then calls the admin action and says when it's done. */
+function ResetButton({ url, label, confirmText, doneText }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const { t } = useT();
 
   const reset = async () => {
-    if (!confirm(t("resetPointsConfirm"))) return;
+    if (!confirm(t(confirmText))) return;
     setBusy(true);
     setDone(false);
     try {
-      await api("/api/admin/reset-points", { method: "POST" });
+      await api(url, { method: "POST" });
       setDone(true);
     } catch (e) {
       alert(t.err(e.message));
@@ -226,9 +249,9 @@ function ResetPoints() {
   return (
     <div className="admin-reset">
       <button className="btn wide danger-btn" onClick={reset} disabled={busy}>
-        {busy ? t("resetting") : t("resetPoints")}
+        {busy ? t("resetting") : t(label)}
       </button>
-      {done && <p className="points-note">{t("resetPointsDone")}</p>}
+      {done && <p className="points-note">{t(doneText)}</p>}
     </div>
   );
 }

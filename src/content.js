@@ -341,6 +341,23 @@ export default {
       vi: "Đã đặt lại tất cả điểm về 0.",
       en: "All points have been reset to 0.",
     },
+    // third admin tab, holds the reset buttons
+    configTab: {
+      vi: "Cấu hình",
+      en: "Config",
+    },
+    resetReactions: {
+      vi: "Xoá tất cả cảm xúc",
+      en: "Reset all emoji reactions",
+    },
+    resetReactionsConfirm: {
+      vi: "⚠️ Cảnh báo: TẤT CẢ lượt thả cảm xúc trên mọi ảnh sẽ bị xoá và về 0. Điểm từ cảm xúc cũng mất theo. Ảnh và lời nhắn vẫn được giữ. Không thể hoàn tác. Tiếp tục?",
+      en: "⚠️ Warning: ALL emoji reactions on every photo will be deleted and go back to 0. Points from reactions go too. Photos and messages are kept. This can't be undone. Continue?",
+    },
+    resetReactionsDone: {
+      vi: "Đã xoá tất cả cảm xúc.",
+      en: "All emoji reactions have been reset.",
+    },
     noPhotos: {
       vi: "Chưa có ảnh nào.",
       en: "No photos yet.",

@@ -197,8 +197,8 @@ main.admin h2 { font-size:1.2rem; margin:24px 0 8px; color:var(--wine); }
 input[type=password] { width:100%; padding:12px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; font-size:1rem; margin-bottom:16px; }
 .admin-actions { display:flex; gap:14px; font-size:.9rem; }
 .link.danger-dark { color:var(--err); }
-.admin-reset { margin:20px 0 8px; }
-.admin-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin:0 0 18px; border-radius:999px;
+.admin-reset { margin:0 0 16px; }
+.admin-tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:4px; margin:0 0 18px; border-radius:999px;
   background:var(--card); border:1px solid var(--line); }
 .admin-tab { border:none; border-radius:999px; padding:10px; background:none; color:var(--wine); font:inherit; font-weight:700; cursor:pointer; }
 .admin-tab.on { background:var(--wine); color:var(--ivory); }
